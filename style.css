@@ -123,3 +123,90 @@
 .top nav a{display:inline-flex;align-items:center;min-height:44px;line-height:1.25;white-space:nowrap}
 @media(min-width:601px) and (max-width:1000px){.top{gap:16px}.top nav{gap:14px}.top .brand img{width:130px}}
 @media(min-width:601px) and (max-width:750px){.top{gap:10px}.top .brand img{width:110px}.top nav{gap:8px;font-size:11px}.top #open-cart{padding:10px;font-size:11px}}
+
+/* Bombas de agua: encuadre de la foto original, sin modificar otros productos. */
+:is(.product-art, .product-image-link, .detail-image, .image-lightbox):has(:is(
+  img[src$="1776540361900_IMG_1236.jpeg"],
+  img[src$="1776540355688_IMG_1237.jpeg"],
+  img[src$="1762981739219_IMG_0404.webp"],
+  img[src$="1791982071003_IMG_4085.jpeg"],
+  img[src$="1781113594492_IMG_2144.jpeg"],
+  img[src$="1796526029429_B058398B-FB6D-4234-97E7-36A00F78656C.png"],
+  img[src$="1783802171026_IMG_1908.webp"],
+  img[src$="1766435946876_IMG_0628.webp"],
+  img[src$="1795122989235_IMG_4231.jpeg"],
+  img[src$="1773414104600_IMG_0938.jpeg"],
+  img[src$="1766527748564_IMG_0644.webp"],
+  img[src$="1792024163173_IMG_4099.jpeg"]
+)) {
+  background: #fff;
+  overflow: hidden;
+  &.product-image-link { padding: 4px; }
+  &.detail-image { padding: 12px; }
+  &.image-lightbox { padding-top: 60px; }
+  & img { flex: none; }
+  & .lightbox-close, & .lightbox-prev, & .lightbox-next { z-index: 2; }
+  &.image-lightbox:not(.lightbox-multiple) img { max-height: calc(94vh - 80px); }
+}
+:is(.product-art, .detail-image, .image-lightbox) img[src$="1776540361900_IMG_1236.jpeg"] {
+  scale: 1.04;
+  translate: 0% 1%;
+}
+:is(.product-art, .detail-image, .image-lightbox) img[src$="1776540355688_IMG_1237.jpeg"] {
+  scale: 1.04;
+  translate: -0.4% 5%;
+  clip-path: polygon(0% 0%, 100% 0%, 100% 93%, 0% 93%);
+}
+:is(.product-art, .detail-image, .image-lightbox) img[src$="1762981739219_IMG_0404.webp"] {
+  scale: 1.63;
+  translate: 2.6% -15.5%;
+  clip-path: polygon(24.8% 51.94%, 27.5% 53.27%, 31.9% 55.33%, 32.2% 54.6%, 27.6% 50.85%, 27.6% 46.73%, 27.7% 43.7%, 28.4% 42.13%, 30% 42.86%, 33.2% 34.38%, 35% 35.23%, 37.8% 31.48%, 44.7% 35.23%, 45.5% 33.66%, 46.3% 33.41%, 47% 33.66%, 47.4% 34.38%, 49.2% 34.14%, 51.2% 33.54%, 53% 33.66%, 55% 34.5%, 56.6% 35.59%, 58.4% 37.53%, 59.6% 39.83%, 60.3% 42.62%, 60.7% 45.52%, 63% 44.79%, 64.1% 45.4%, 64.5% 46.25%, 64% 49.39%, 65.9% 49.39%, 67.5% 49.88%, 69.2% 50.97%, 70.4% 52.42%, 71.3% 54.36%, 71.8% 56.9%, 71.9% 59.44%, 71.7% 60.65%, 71.1% 61.86%, 70.9% 63.32%, 71.1% 64.53%, 70.1% 67.55%, 69% 70.34%, 67.1% 73.49%, 64.8% 76.39%, 62.2% 78.57%, 59.8% 79.9%, 58.8% 81.23%, 55.9% 83.17%, 52.4% 85.47%, 50.2% 86.92%, 48% 87.41%, 45.7% 86.8%, 42% 84.87%, 40% 83.05%, 37.8% 79.66%, 36.7% 78.45%, 35.5% 77.85%, 34% 74.82%, 31.1% 68.77%, 31.1% 67.8%, 32% 64.77%, 25% 60.9%, 25% 60.05%, 27.3% 58.35%, 29.7% 55.93%, 26.6% 55.08%, 24.8% 53.75%);
+}
+:is(.product-art, .detail-image, .image-lightbox) img[src$="1791982071003_IMG_4085.jpeg"] {
+  scale: 0.94;
+  translate: 0% 0%;
+  clip-path: polygon(4.27% 42.77%, 4.91% 17.92%, 5.45% 15.07%, 6.62% 12.53%, 8.55% 10.29%, 11.75% 8.35%, 15.71% 6.52%, 20.09% 3.05%, 22.44% 2.24%, 25% 2.44%, 27.03% 3.77%, 30.34% 8.66%, 33.97% 11.81%, 38.89% 13.65%, 43.91% 15.89%, 50.75% 18.64%, 55.24% 19.96%, 59.08% 19.65%, 63.46% 19.96%, 69.44% 21.08%, 73.18% 22%, 78.31% 23.32%, 80.02% 23.73%, 84.08% 23.12%, 86.11% 23.42%, 87.71% 24.44%, 88.68% 26.27%, 89% 28.51%, 87.82% 32.48%, 90.81% 36.86%, 93.48% 42.97%, 94.87% 48.88%, 95.09% 54.38%, 94.55% 59.37%, 93.27% 64.66%, 90.92% 69.86%, 87.39% 74.64%, 83.23% 78.62%, 78.85% 81.67%, 74.47% 83.91%, 71.05% 84.93%, 69.34% 93.89%, 67.95% 96.23%, 65.71% 97.35%, 63.57% 97.66%, 61.11% 97.05%, 58.76% 95.32%, 57.91% 93.69%, 57.37% 90.22%, 55.13% 86.46%, 48.72% 85.23%, 43.59% 82.89%, 38.14% 79.43%, 33.65% 75.15%, 29.59% 69.96%, 26.82% 64.46%, 25.32% 58.96%, 24.68% 53.87%, 24.79% 48.68%, 25.21% 45.62%, 22.76% 45.72%, 19.87% 47.15%, 17.41% 50.2%, 15.6% 51.12%, 13.14% 51.53%, 11% 51.02%, 8.87% 49.69%, 5.56% 46.13%);
+}
+:is(.product-art, .detail-image, .image-lightbox) img[src$="1781113594492_IMG_2144.jpeg"] {
+  scale: 0.97;
+  translate: 0% 0%;
+}
+:is(.product-art, .detail-image, .image-lightbox) img[src$="1796526029429_B058398B-FB6D-4234-97E7-36A00F78656C.png"] {
+  scale: 0.96;
+  translate: 1% 0%;
+}
+:is(.product-art, .detail-image, .image-lightbox) img[src$="1783802171026_IMG_1908.webp"] {
+  scale: 1.32;
+  translate: -1.5% 4.5%;
+  clip-path: polygon(13.75% 10%, 88.63% 10%, 88.63% 83.75%, 13.75% 83.75%);
+}
+:is(.product-art, .detail-image, .image-lightbox) img[src$="1766435946876_IMG_0628.webp"] {
+  scale: 1.65;
+  translate: 22.7% -25.7%;
+  clip-path: polygon(8.8% 55%, 15.6% 52.2%, 15.8% 50.4%, 16.6% 48%, 19% 45.2%, 21.8% 43.2%, 25.8% 41.4%, 29.8% 40.4%, 34.2% 39.8%, 38% 39.8%, 42% 40.4%, 44.8% 41.6%, 47% 43.2%, 48.8% 45.4%, 52.6% 46.2%, 56.6% 47.6%, 57.8% 49.2%, 61.6% 50.2%, 62.2% 53.6%, 63.8% 55.6%, 63.8% 62%, 62.8% 63.4%, 63% 71.8%, 57.2% 73%, 52.4% 78.6%, 52.2% 83.4%, 47.6% 85.6%, 47.4% 88.6%, 46% 89.6%, 38% 88.6%, 38.2% 91.8%, 35.4% 91.8%, 31.4% 86.4%, 29.6% 86.4%, 29.6% 89.8%, 27% 89.4%, 26.2% 87.2%, 20.4% 88%, 17% 84%, 12.8% 81.2%, 12.4% 72.8%, 9.6% 72.6%);
+}
+:is(.product-art, .detail-image, .image-lightbox) img[src$="1795122989235_IMG_4231.jpeg"] {
+  scale: 1.01;
+  translate: -1% -2%;
+}
+:is(.product-art, .detail-image, .image-lightbox) img[src$="1773414104600_IMG_0938.jpeg"] {
+  scale: 0.91;
+  translate: 0% 0%;
+  clip-path: polygon(0% 17.63%, 5.43% 17.63%, 23.26% 9.6%, 38.48% 5.36%, 40.22% 0%, 100% 0%, 100% 79.46%, 78.26% 79.46%, 68.91% 89.29%, 73.26% 100%, 0% 100%);
+}
+:is(.product-art, .detail-image, .image-lightbox) img[src$="1766527748564_IMG_0644.webp"] {
+  scale: 1.26;
+  translate: -20.5% -12.8%;
+  clip-path: polygon(56.8% 18.24%, 100% 18.24%, 100% 100%, 34% 100%, 34% 77.51%, 45.4% 70.52%, 55.6% 67.48%);
+}
+:is(.product-art, .detail-image, .image-lightbox) img[src$="1792024163173_IMG_4099.jpeg"] {
+  scale: 0.95;
+  translate: 3% 0%;
+}
+
+/* Miniatura de la bomba con junta. La ficha y el zoom muestran el conjunto. */
+.product-art .product-image-link img[src$="1766527748564_IMG_0644.webp"] {
+  clip-path: polygon(57% 22%, 98% 22%, 98% 78%, 69% 78%, 67% 73%, 57% 71%);
+  scale: 1.68;
+  translate: -45.6% 0;
+}
