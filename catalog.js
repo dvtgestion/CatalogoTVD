@@ -44,7 +44,7 @@ CATEGORY_ART['Electroventiladores y Resistencias']=CATEGORY_ART['Electroventilad
 CATEGORY_ART['Amortiguadores y kits de reparación']=CATEGORY_ART['Amortiguadores'];
 function renderCategories(){$('category-grid').replaceChildren();categories.forEach(c=>{let b=document.createElement('button');b.className='category';if(c.name==='Soportes y bujes')b.classList.add('category-soportes-bujes');let icon=document.createElement('span');icon.className='icon';icon.setAttribute('aria-hidden','true');let art=CATEGORY_ART[c.name];if(art){b.classList.add('has-illustration');icon.classList.add('category-illustration');art=art.replace(/<ellipse\b[^>]*fill="#dce8e5"[^>]*\/>/g,'');let shadow=c.name==='Soportes y bujes'?'<ellipse cx="24" cy="67" rx="21" ry="3.5"/><ellipse cx="76" cy="67" rx="17" ry="3.5"/>':'<ellipse cx="48" cy="73" rx="30" ry="4"/>';icon.innerHTML=`<svg viewBox="0 0 96 80" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g fill="#dce8e5" stroke="none">${shadow}</g><g fill="none" stroke="#304c4e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${art}</g></svg>`}else icon.textContent=categoryIcon(c.id);let bottom=document.createElement('span');bottom.className='cat-bottom';let name=document.createElement('strong');name.textContent=c.name;let arrow=document.createElement('span');arrow.className='arrow';arrow.textContent='↗';bottom.append(name,arrow);b.append(icon,bottom);b.onclick=()=>{resetVehicle();selectedCategory=c.id;$('query').value='';$('quick-query').value='';showCatalog()};$('category-grid').append(b)})}
 const defaultQueryHint = $('query').placeholder;
-const pumpExamples = 'Ej. bomba de agua, bomba de aceite o bomba de embrague';
+const pumpExamples = 'Ej. bomba de agua, bomba de aceite, bomba de embrague, bomba hidráulica…';
 
 function updateSearchHint() {
   const input = $('query');
@@ -52,8 +52,8 @@ function updateSearchHint() {
   const category = categories.find(c => c.id === selectedCategory);
   if (category?.name === 'Bombas') {
     const width = input.clientWidth;
-    input.placeholder = width >= 510 ? pumpExamples : width >= 180 ? 'Ej. bomba de agua' : 'Ej. agua';
-    help.textContent = width >= 510 ? 'Escribe el tipo de bomba o el vehículo que buscas.' : pumpExamples;
+    input.placeholder = width >= 630 ? pumpExamples : width >= 180 ? 'Ej. bomba de agua' : 'Ej. agua';
+    help.textContent = width >= 630 ? 'Escribe el tipo de bomba o el vehículo que buscas.' : pumpExamples;
   } else {
     input.placeholder = defaultQueryHint;
     help.textContent = category
