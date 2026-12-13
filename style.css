@@ -124,8 +124,30 @@
 @media(min-width:601px) and (max-width:1000px){.top{gap:16px}.top nav{gap:14px}.top .brand img{width:130px}}
 @media(min-width:601px) and (max-width:750px){.top{gap:10px}.top .brand img{width:110px}.top nav{gap:8px;font-size:11px}.top #open-cart{padding:10px;font-size:11px}}
 
-/* Bombas de agua: encuadre de la foto original, sin modificar otros productos. */
+/* Fondo y márgenes comunes para las fotos del catálogo. */
 :is(.product-art, .product-image-link, .detail-image, .image-lightbox):has(:is(
+  img[src$="b8ba21d8-6b24-4a45-b3e3-1ac1d8cc4206.jpg"],
+  img[src$="cb7e8157-e491-4d78-a222-48992a6e55ae.png"],
+  img[src$="44e955d8-f0ed-4d7b-89f7-0d28bf52324e.png"],
+  img[src$="9abecc78-7592-42ee-83e4-c165f743c665.png"],
+  img[src$="2724f900-375c-4964-aca0-5eaa78a61e48.png"],
+  img[src$="049cafa7-69ad-48d1-af74-1bdc153bace6.jpg"],
+  img[src$="e2674cca-3755-4722-a741-cf815a1e6fcd.png"],
+  img[src$="f5b64060-5b8d-4923-a9e9-d223ed2cab9c.jpg"],
+  img[src$="b3e6a0e2-c35e-4f0c-bdf4-174f5cd76be8.jpg"],
+  img[src$="506606b1-dc68-4e1f-9380-fe3c46581443.png"],
+  img[src$="a3f03be4-9bba-4f96-aa45-d77140192dd7.jpg"],
+  img[src$="7826842c-96c1-4d5d-904c-88b5b73f9d4d.png"],
+  img[src$="158c5eb7-9995-4b67-9017-cf1b8872978d.jpg"],
+  img[src$="774ccf54-ad36-4116-b0a6-1fec2cd37909.jpg"],
+  img[src$="475f46db-650f-4c26-85d8-37a06d010922.png"],
+  img[src$="11a0fb8c-f77b-4d4d-ae32-34c79f9c1b63.jpg"],
+  img[src$="e15b4900-caf5-4479-9b59-53c07e0a800c.png"],
+  img[src$="774817fc-81c8-4959-a926-549132ac9a07.jpg"],
+  img[src$="b3c1607f-3109-4ce2-a222-826c422c6a39.jpg"],
+  img[src$="60e85e81-9a82-4136-9ad9-5c6f98be0b17.jpg"],
+  img[src$="fa28fd3f-671f-455c-8be9-43d2acf244ff.jpg"],
+  img[src$="0a2b5b36-449b-4f7f-b275-ba77a789e300.jpg"],
   img[src$="1776540361900_IMG_1236.jpeg"],
   img[src$="1776540355688_IMG_1237.jpeg"],
   img[src$="1762981739219_IMG_0404.webp"],
@@ -210,3 +232,27 @@
   scale: 1.68;
   translate: -45.6% 0;
 }
+
+/* Encuadre de las fotos manuales. El zoom conserva la orientación original. */
+.product-image-link :is(img[src$="cb7e8157-e491-4d78-a222-48992a6e55ae.png"], img[src$="44e955d8-f0ed-4d7b-89f7-0d28bf52324e.png"]) {
+  rotate: 39deg;
+  scale: 1.14;
+}
+.product-image-link :is(img[src$="9abecc78-7592-42ee-83e4-c165f743c665.png"], img[src$="2724f900-375c-4964-aca0-5eaa78a61e48.png"]) {
+  rotate: -39deg;
+  scale: 1.14;
+}
+@media (max-width: 440px) {
+  .product-image-link img[src$="e2674cca-3755-4722-a741-cf815a1e6fcd.png"] { rotate: -21deg; }
+}
+:is(.product-image-link, .detail-image) img[src$="a3f03be4-9bba-4f96-aa45-d77140192dd7.jpg"] {
+  translate: -7% 0;
+  scale: 1.06;
+}
+:is(.product-image-link, .detail-image) img[src$="7826842c-96c1-4d5d-904c-88b5b73f9d4d.png"] { translate: 0 -3%; }
+:is(.product-image-link, .detail-image) img[src$="b3c1607f-3109-4ce2-a222-826c422c6a39.jpg"] { translate: -3% 3%; }
+:is(.product-image-link, .detail-image) img[src$="60e85e81-9a82-4136-9ad9-5c6f98be0b17.jpg"] {
+  translate: 0 4%;
+  scale: 1.05;
+}
+:is(.product-image-link, .detail-image) img[src$="0a2b5b36-449b-4f7f-b275-ba77a789e300.jpg"] { translate: 0 2%; }
