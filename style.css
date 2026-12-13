@@ -256,3 +256,16 @@
   scale: 1.05;
 }
 :is(.product-image-link, .detail-image) img[src$="0a2b5b36-449b-4f7f-b275-ba77a789e300.jpg"] { translate: 0 2%; }
+
+/* Movimiento suave de la mascota, con la base fija detrás del buscador. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-art img {
+    transform-origin: 50% 100%;
+    animation: saludo-tvd 8s ease-in-out infinite;
+  }
+  @keyframes saludo-tvd {
+    0%, 50%, 100% { transform: translateY(0) rotate(0deg); }
+    25% { transform: translateY(-0.65%) rotate(0deg); }
+    75% { transform: translateY(-0.65%) rotate(1.1deg); }
+  }
+}
