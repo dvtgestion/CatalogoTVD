@@ -4,7 +4,14 @@ try{cart=JSON.parse(localStorage.getItem('tvd-catalog-cart')||'[]');localStorage
 async function get(table,query){let response=await fetch(`${URL_BASE}/rest/v1/${table}?${query}`,{headers:{apikey:KEY,Authorization:`Bearer ${KEY}`}});if(!response.ok)throw Error('No se pudo cargar el catálogo.');return response.json()}
 async function getAll(table,query){let rows=[],offset=0;for(;;){let batch=await get(table,query+'&limit=1000&offset='+offset);rows.push(...batch);if(batch.length<1000)return rows;offset+=batch.length}}
 function options(el,values,placeholder){el.replaceChildren(new Option(placeholder,''));values.forEach(v=>el.add(new Option(v,v)));el.disabled=!values.length}function unique(values){return [...new Set(values)].sort((a,b)=>String(a).localeCompare(String(b),'es',{numeric:true}))}
-function fillMakes(){options($('make'),unique(vehicles.map(v=>v.make)),'Selecciona marca')}function resetVehicle(){selectedVehicle='';fillMakes();options($('model'),[],'Selecciona modelo');options($('year'),[],'Todos los años');options($('version'),[],'Todas las versiones')}
+function fillMakes(){
+  const priority=['Fiat','Renault','Chevrolet','Volkswagen'];
+  const makes=unique(vehicles.map(v=>v.make));
+  const first=priority.filter(make=>makes.includes(make));
+  const rest=makes.filter(make=>!priority.includes(make));
+  options($('make'),[...first,...rest],'Selecciona marca');
+}
+function resetVehicle(){selectedVehicle='';fillMakes();options($('model'),[],'Selecciona modelo');options($('year'),[],'Todos los años');options($('version'),[],'Todas las versiones')}
 $('make').onchange=()=>{options($('model'),unique(vehicles.filter(v=>v.make===$('make').value).map(displayModel)),'Selecciona modelo');options($('year'),[],'Todos los años');options($('version'),[],'Todas las versiones')};function fillVersions(){
   let rows=vehicles.filter(v=>v.make===$('make').value&&displayModel(v)===$('model').value&&(!$('year').value||String(v.year)===$('year').value));
   options($('version'),vehicleVersions(rows,fits),'Todas las versiones')
