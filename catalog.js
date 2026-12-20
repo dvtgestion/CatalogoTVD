@@ -3,19 +3,88 @@ const $=id=>document.getElementById(id);let categories=[],vehicles=[],products=[
 try{cart=JSON.parse(localStorage.getItem('tvd-catalog-cart')||'[]');localStorage.removeItem('tvd-selected-vehicle')}catch{}if(!Array.isArray(cart))cart=[];
 async function get(table,query){let response=await fetch(`${URL_BASE}/rest/v1/${table}?${query}`,{headers:{apikey:KEY,Authorization:`Bearer ${KEY}`}});if(!response.ok)throw Error('No se pudo cargar el catálogo.');return response.json()}
 async function getAll(table,query){let rows=[],offset=0;for(;;){let batch=await get(table,query+'&limit=1000&offset='+offset);rows.push(...batch);if(batch.length<1000)return rows;offset+=batch.length}}
-function options(el,values,placeholder){el.replaceChildren(new Option(placeholder,''));values.forEach(v=>el.add(new Option(v,v)));el.disabled=!values.length}function unique(values){return [...new Set(values)].sort((a,b)=>String(a).localeCompare(String(b),'es',{numeric:true}))}
-function fillMakes(){
-  const priority=['Fiat','Renault','Chevrolet','Volkswagen'];
-  const makes=unique(vehicles.map(v=>v.make));
-  const first=priority.filter(make=>makes.includes(make));
-  const rest=makes.filter(make=>!priority.includes(make));
-  options($('make'),[...first,...rest],'Selecciona marca');
+// Índice inicial público: marca, modelo e intervalos inclusivos. Nunca guarda la selección del cliente.
+const initialDirectory={
+  "Ford":[["EcoSport",2003,2021],["Fiesta",1994,2019],["Focus",2000,2019],["Ka",1997,2023],["Ka+",2014,2023],["Verona",1993,1996],["Ranger",2012,2019],["Courier",1997,2013],["Escort",1994,2003],["Escort SW",2000,2002],["Orion",1993,1998],["Royale",1991,1996],["Versailles",1991,1996]],
+  "Fiat":[["147",1976,1995],["500",2007,2022],["Argo",2017,2026],["Cronos",2017,2026],["Fastback",2022,2026],["Fiorino/V700",1980,2026],["Grand Siena",2012,2023],["Mobi",2016,2026],["Palio",1996,2023],["Pulse",2021,2026],["Strada/Ram700",1998,2026],["Uno",1984,2023],["Croma",2005,2011],["Stilo",2002,2011],["Stilo Multi Wagon",2004,2008],["Brava",1998,2003],["Doblo",2001,2021],["Elba",1985,1996],["Idea",2003,2016],["Marea",1998,2007],["Marea Weekend",1998,2007],["Palio Weekend",1996,2020],["Premio",1985,1995],["Siena",1996,2020],["Punto",1999,2020],["Strada",2020,2026],["Bravo",1998,2002,2010,2017],["Linea",2008,2016],["Toro",2016,2026],["Cinquecento",1994,1998],["Panda",2003,2012],["Qubo",2012,2016],["Seicento",1998,2010],["Tipo",1993,1997],["Uno/Furgoneta",1984,2016],["Uno/Mille",1984,2013],["Elba Weekend",1986,1990,1992,1996],["Oggi",1983,1985],["Panorama",1981,1986],["Pick-up 147",1978,1993],["Spazio",1982,1984],["Albea",2002,2009]],
+  "Peugeot":[["206",2001,2010],["207",2008,2013],["208",2013,2016],["Partner Rapid",2022,2025],["206 SW",2005,2008],["207 SW",2008,2013],["Hoggar",2010,2014]],
+  "Nissan":[["Kubistar",2003,2009],["Livina",2009,2014],["Kicks",2016,2021],["March",2011,2015]],
+  "Renault":[["Clio",1996,2016],["Duster",2011,2026],["Kangoo",2000,2017],["Laguna",1998,2001],["Logan",2007,2025],["Megane",1998,2010],["Megane Grand Tour",2006,2013],["Megane II",2005,2012],["Oroch",2015,2026],["Sandero",2006,2025],["Scenic",1998,2012],["Symbol",2009,2018],["Captur",2015,2026],["Fluence",2011,2018],["Grand Scenic",2004,2009],["Megane CC",2008,2010],["Stepway",2008,2025],["Arkana",2021,2026],["Clio IV",2016,2019],["Kangoo III",2018,2026],["Kardian",2024,2026],["Kwid",2017,2025],["Twingo",2001,2002],["Laguna II",2002,2007]],
+  "Alfa Romeo":[["145",1995,1999],["146",1998,2001],["159",2006,2011],["MiTo",2009,2021]],
+  "Chevrolet":[["Aveo",2009,2015],["Aveo5",2009,2011],["Cruze",2009,2016],["Cruze Limited",2016,2016],["Cruze Sport6",2012,2016],["Cruze Station Wagon",2012,2015],["Orlando",2011,2015],["Sonic",2012,2018],["Tracker",2013,2026],["Trax",2013,2020],["Montana",2003,2021,2023,2026],["Onix",2012,2026],["Onix Plus",2019,2026],["Agile",2009,2015],["Astra",1994,2012],["Blazer",1995,2011],["Celta",2000,2016],["Classic",2002,2016],["Cobalt",2011,2020],["Corsa",1994,2012],["Meriva",2002,2012],["Prisma",2006,2020],["S10",1995,2011],["Spin",2012,2026],["Tigra",1994,2000],["Vectra",1994,2011],["Zafira",2001,2012],["Equinox",2018,2021],["Joy",2017,2024],["Joy Plus",2020,2024],["Calibra",1993,1997],["Chevette",1973,1994],["Chevy 500",1983,1995],["Ipanema",1989,1998],["Kadett",1989,1998],["Monza",1982,1996],["Omega",1992,2004],["Silverado",1997,2000],["Suprema",1993,1996]],
+  "Pontiac":[["G3",2009,2010],["G3 Wave",2009,2010]],
+  "Saturn":[["Astra",2008,2009]],
+  "Volkswagen":[["Caddy II",2005,2009],["Gol / Voyage",1994,2023],["Gol Country",1997,2008,2011,2014],["Parati",1994,2014],["Quantum",1994,2006],["Santana",1994,2007],["Saveiro",1990,2026],["CrossFox",2005,2019],["Fox",2003,2022],["Golf",1995,1998,2001,2014],["Polo",1994,2018],["SpaceCross",2011,2017],["SpaceFox",2006,2022],["Suran",2006,2022],["Suran Cross",2011,2015],["Kombi",2006,2013],["Gacel",1987,1994],["Logus",1993,1997],["Pointer",1993,1997],["Senda",1989,1997]],
+  "Audi":[["A3",2002,2006]],
+  "Seat":[["Córdoba",1996,2009],["Ibiza",1995,2009],["Inca",1995,2005]],
+  "Daewoo":[["Lanos",1997,2001],["Leganza",1997,2002],["Matiz",1998,2002],["Nubira",1997,1999],["Tacuma",2000,2002],["Espero",1993,1998],["Prince",1994,1995],["Super Salon",1994,1995]],
+  "Honda":[["City",2009,2021],["Civic",2007,2021],["Fit",2008,2021],["HR-V",2015,2021],["WR-V",2017,2021]],
+  "Hyundai":[["Trajet",2000,2001],["Tucson",2004,2006]],
+  "Jeep":[["Compass",2017,2026],["Renegade",2015,2026]],
+  "Mitsubishi":[["Pajero TR4",2007,2015]],
+  "Lancia":[["Musa",2004,2012],["Y",1996,2003],["Ypsilon",2003,2021]],
+  "Dodge":[["Vision",2015,2018]],
+  "Citroën":[["C3",2003,2016],["C3 Picasso",2012,2015]]
+};
+const directoryKey='tvd-models-v1';
+function readDirectory(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(directoryKey));
+    if(saved && Date.now()-saved.time<86400000 && Array.isArray(saved.rows) && saved.rows.length &&
+       saved.rows.every(r=>Array.isArray(r)&&typeof r[0]==='string'&&typeof r[1]==='string'&&Array.isArray(r[2])&&r[2].every(Number.isInteger)))return saved.rows;
+  }catch{}
+  return Object.entries(initialDirectory).flatMap(([make,models])=>models.map(([model,...ranges])=>{
+    const years=[];
+    for(let i=0;i<ranges.length;i+=2)for(let y=ranges[i];y<=ranges[i+1];y++)years.push(y);
+    return [make,model,years];
+  }));
 }
-function resetVehicle(){selectedVehicle='';fillMakes();options($('model'),[],'Selecciona modelo');options($('year'),[],'Todos los años');options($('version'),[],'Todas las versiones')}
-$('make').onchange=()=>{options($('model'),unique(vehicles.filter(v=>v.make===$('make').value).map(displayModel)),'Selecciona modelo');options($('year'),[],'Todos los años');options($('version'),[],'Todas las versiones')};function fillVersions(){
-  let rows=vehicles.filter(v=>v.make===$('make').value&&displayModel(v)===$('model').value&&(!$('year').value||String(v.year)===$('year').value));
-  options($('version'),vehicleVersions(rows,fits),'Todas las versiones')
-}$('model').onchange=()=>{options($('year'),unique(vehicles.filter(v=>v.make===$('make').value&&displayModel(v)===$('model').value).map(v=>v.year)),'Todos los años');fillVersions()};$('year').onchange=fillVersions;
+let directory=readDirectory();
+function refreshDirectory(){
+  const groups=new Map();
+  for(const v of vehicles){
+    const model=displayModel(v),key=JSON.stringify([v.make,model]);
+    if(!groups.has(key))groups.set(key,[v.make,model,new Set()]);
+    groups.get(key)[2].add(v.year);
+  }
+  directory=Array.from(groups.values(),([make,model,years])=>[make,model,[...years].sort((a,b)=>a-b)]);
+  try{localStorage.setItem(directoryKey,JSON.stringify({time:Date.now(),rows:directory}))}catch{}
+}
+function unique(values){return [...new Set(values)].sort(fitOrder.compare)}
+function options(el,values,placeholder,keep=false){
+  const previous=keep?el.value:'';
+  // Evitar cerrar un selector móvil abierto cuando llegan los mismos datos.
+  if(el.options.length!==values.length+1 || el.options[0].text!==placeholder ||
+     values.some((v,i)=>el.options[i+1].value!==String(v))){
+    el.replaceChildren(new Option(placeholder,''),...values.map(v=>new Option(v,v)));
+  }
+  el.disabled=!values.length;
+  if(previous!==el.value)el.value=previous&&values.some(v=>String(v)===previous)?previous:'';
+}
+function fillMakes(keep=false){
+  const priority=['Fiat','Renault','Chevrolet','Volkswagen'];
+  const makes=unique(directory.map(row=>row[0]));
+  options($('make'),[...priority.filter(m=>makes.includes(m)),...makes.filter(m=>!priority.includes(m))],'Selecciona marca',keep);
+}
+function fillModels(keep=false){
+  const models=directory.filter(row=>row[0]===$('make').value).map(row=>row[1]);
+  options($('model'),unique(models),'Selecciona modelo',keep);
+  fillYears(keep);
+}
+function fillYears(keep=false){
+  const row=directory.find(r=>r[0]===$('make').value&&r[1]===$('model').value);
+  options($('year'),row?row[2]:[],'Todos los años',keep);
+  fillVersions(keep);
+}
+function fillVersions(keep=false){
+  const make=$('make').value,model=$('model').value,year=$('year').value;
+  const rows=model&&catalogReady?vehicles.filter(v=>v.make===make&&displayModel(v)===model&&(!year||String(v.year)===year)):[];
+  options($('version'),rows.length?vehicleVersions(rows,fits):[],model&&!catalogReady?(loadFailed?'Sin conexión':'Cargando versiones…'):'Todas las versiones',keep);
+}
+function resetVehicle(){selectedVehicle='';fillMakes();fillModels()}
+$('make').onchange=()=>fillModels();
+$('model').onchange=()=>fillYears();
+$('year').onchange=()=>fillVersions();
 function inCategory(p,id){return p.category_id===id||productCategoryLinks.some(link=>link.product_id===p.id&&link.category_id===id)}function categoryNames(p){return categories.filter(c=>inCategory(p,c.id)).map(c=>c.name).join(' ')}function categoryIcon(id){let i=categories.findIndex(c=>c.id===id);return icons[i%icons.length]||'🔩'}
 // Desenhos locais e decorativos, associados ao nome da categoria, sem depender da ordem do banco.
 const CATEGORY_ART={
@@ -273,9 +342,98 @@ function setupSearchSuggestions(id,withinCategory){
   input.addEventListener('blur',()=>setTimeout(hide,150));
 }
 setupSearchSuggestions('quick-query',false);setupSearchSuggestions('query',true);
-function renderProducts(){let q=$('query').value.trim(),scope=golSearch(q);const byId=new Map(vehicles.map(v=>[v.id,v]));let found=products.filter(p=>{let related=fits.filter(f=>f.product_id===p.id).map(f=>byId.get(f.vehicle_id)).filter(Boolean);let category=categoryNames(p);let base=[p.name,p.description,p.brand,p.search_aliases,category].filter(Boolean).join(' ');let eligible=selectedVehicle?related.filter(v=>fitsVehicle(v,selectedVehicle)):related;let textMatch=!q||(eligible.length?eligible.some(v=>matchesApplication(q,base,v,scope)):!scope&&!selectedVehicle&&searchMatches(q,base));return (!selectedCategory||inCategory(p,selectedCategory))&&(!selectedVehicle||eligible.length>0)&&textMatch});$('result-count').textContent=`${found.length} resultado${found.length===1?'':'s'}`;$('empty').hidden=found.length>0;$('product-grid').replaceChildren();found.forEach(p=>{let card=document.createElement('article');card.className='product';let art=document.createElement('div');art.className='product-art';let urls=[...new Set([p.image_url,...productImages.filter(i=>i.product_id===p.id).map(i=>i.image_url)].filter(Boolean))];let controls=null;if(urls.length){let img=document.createElement('img');img.src=urls[0];img.alt=p.name;img.style.cssText='display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain';let imageButton=document.createElement('button');imageButton.type='button';imageButton.className='product-image-link';imageButton.setAttribute('aria-label','Ver detalles de '+p.name);imageButton.onclick=()=>openProduct(p);imageButton.append(img);art.append(imageButton);if(urls.length>1){let position=0;controls=document.createElement('div');controls.className='photo-nav';let prev=document.createElement('button'),next=document.createElement('button'),counter=document.createElement('span');prev.type='button';next.type='button';prev.textContent='‹';next.textContent='›';prev.setAttribute('aria-label','Foto anterior de '+p.name);next.setAttribute('aria-label','Foto siguiente de '+p.name);let update=()=>{img.src=urls[position];counter.textContent=(position+1)+' / '+urls.length};prev.onclick=()=>{position=(position+urls.length-1)%urls.length;update()};next.onclick=()=>{position=(position+1)%urls.length;update()};update();controls.append(prev,counter,next)}}else art.textContent=categoryIcon(p.category_id);let h=document.createElement('h3');h.style.marginTop='15px';let detailLink=document.createElement('button');detailLink.type='button';detailLink.className='product-detail-link';detailLink.textContent=p.name;detailLink.onclick=()=>openProduct(p);h.append(detailLink);let desc=document.createElement('p');desc.textContent=[p.brand,p.description].filter(Boolean).join(' · ');let btn=document.createElement('button');btn.className='add';btn.textContent='+ Agregar a la consulta';btn.onclick=()=>add(p);card.append(art);if(controls)card.append(controls);card.append(h,desc,btn);$('product-grid').append(card)})}
+function renderProducts(){if(!catalogReady){$('empty').hidden=true;pendingMessage($('result-count'));return}let q=$('query').value.trim(),scope=golSearch(q);const byId=new Map(vehicles.map(v=>[v.id,v]));let found=products.filter(p=>{let related=fits.filter(f=>f.product_id===p.id).map(f=>byId.get(f.vehicle_id)).filter(Boolean);let category=categoryNames(p);let base=[p.name,p.description,p.brand,p.search_aliases,category].filter(Boolean).join(' ');let eligible=selectedVehicle?related.filter(v=>fitsVehicle(v,selectedVehicle)):related;let textMatch=!q||(eligible.length?eligible.some(v=>matchesApplication(q,base,v,scope)):!scope&&!selectedVehicle&&searchMatches(q,base));return (!selectedCategory||inCategory(p,selectedCategory))&&(!selectedVehicle||eligible.length>0)&&textMatch});$('result-count').textContent=`${found.length} resultado${found.length===1?'':'s'}`;$('empty').hidden=found.length>0;$('product-grid').replaceChildren();found.forEach(p=>{let card=document.createElement('article');card.className='product';let art=document.createElement('div');art.className='product-art';let urls=[...new Set([p.image_url,...productImages.filter(i=>i.product_id===p.id).map(i=>i.image_url)].filter(Boolean))];let controls=null;if(urls.length){let img=document.createElement('img');img.src=urls[0];img.alt=p.name;img.style.cssText='display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain';let imageButton=document.createElement('button');imageButton.type='button';imageButton.className='product-image-link';imageButton.setAttribute('aria-label','Ver detalles de '+p.name);imageButton.onclick=()=>openProduct(p);imageButton.append(img);art.append(imageButton);if(urls.length>1){let position=0;controls=document.createElement('div');controls.className='photo-nav';let prev=document.createElement('button'),next=document.createElement('button'),counter=document.createElement('span');prev.type='button';next.type='button';prev.textContent='‹';next.textContent='›';prev.setAttribute('aria-label','Foto anterior de '+p.name);next.setAttribute('aria-label','Foto siguiente de '+p.name);let update=()=>{img.src=urls[position];counter.textContent=(position+1)+' / '+urls.length};prev.onclick=()=>{position=(position+urls.length-1)%urls.length;update()};next.onclick=()=>{position=(position+1)%urls.length;update()};update();controls.append(prev,counter,next)}}else art.textContent=categoryIcon(p.category_id);let h=document.createElement('h3');h.style.marginTop='15px';let detailLink=document.createElement('button');detailLink.type='button';detailLink.className='product-detail-link';detailLink.textContent=p.name;detailLink.onclick=()=>openProduct(p);h.append(detailLink);let desc=document.createElement('p');desc.textContent=[p.brand,p.description].filter(Boolean).join(' · ');let btn=document.createElement('button');btn.className='add';btn.textContent='+ Agregar a la consulta';btn.onclick=()=>add(p);card.append(art);if(controls)card.append(controls);card.append(h,desc,btn);$('product-grid').append(card)})}
 function save(){localStorage.setItem('tvd-catalog-cart',JSON.stringify(cart));renderCart()}function add(p){let item=cart.find(i=>i.id===p.id);if(item)item.qty++;else cart.push({id:p.id,qty:1});save();openCart()}
-function renderCart(){cart=cart.filter(i=>products.some(p=>p.id===i.id)&&i.qty>0);let count=cart.reduce((n,i)=>n+i.qty,0);$('cart-count').textContent=count;$('drawer-count').textContent=`(${count})`;$('send').disabled=!count;$('cart-items').replaceChildren();if(!count){$('cart-items').textContent='Aún no agregaste repuestos a tu consulta.';return}cart.forEach(i=>{let p=products.find(p=>p.id===i.id),row=document.createElement('div');row.className='cart-item';let info=document.createElement('div');info.className='cart-info';let title=document.createElement('strong');title.textContent=p.name;let detail=document.createElement('p');detail.textContent=[p.brand,p.description].filter(Boolean).join(' · ');let q=document.createElement('div');q.className='qty';let minus=document.createElement('button');minus.textContent='−';minus.setAttribute('aria-label','Disminuir cantidad');minus.onclick=()=>{i.qty--;save()};let n=document.createElement('span');n.textContent=i.qty;let plus=document.createElement('button');plus.textContent='+';plus.setAttribute('aria-label','Aumentar cantidad');plus.onclick=()=>{i.qty++;save()};q.append(minus,n,plus);info.append(title,detail,q);let remove=document.createElement('button');remove.className='remove';remove.textContent='Quitar';remove.onclick=()=>{cart=cart.filter(x=>x.id!==i.id);save()};row.append(info,remove);$('cart-items').append(row)})}
+function renderCart(){if(!catalogReady){$('send').disabled=true;pendingMessage($('cart-items'));return}cart=cart.filter(i=>products.some(p=>p.id===i.id)&&i.qty>0);let count=cart.reduce((n,i)=>n+i.qty,0);$('cart-count').textContent=count;$('drawer-count').textContent=`(${count})`;$('send').disabled=!count;$('cart-items').replaceChildren();if(!count){$('cart-items').textContent='Aún no agregaste repuestos a tu consulta.';return}cart.forEach(i=>{let p=products.find(p=>p.id===i.id),row=document.createElement('div');row.className='cart-item';let info=document.createElement('div');info.className='cart-info';let title=document.createElement('strong');title.textContent=p.name;let detail=document.createElement('p');detail.textContent=[p.brand,p.description].filter(Boolean).join(' · ');let q=document.createElement('div');q.className='qty';let minus=document.createElement('button');minus.textContent='−';minus.setAttribute('aria-label','Disminuir cantidad');minus.onclick=()=>{i.qty--;save()};let n=document.createElement('span');n.textContent=i.qty;let plus=document.createElement('button');plus.textContent='+';plus.setAttribute('aria-label','Aumentar cantidad');plus.onclick=()=>{i.qty++;save()};q.append(minus,n,plus);info.append(title,detail,q);let remove=document.createElement('button');remove.className='remove';remove.textContent='Quitar';remove.onclick=()=>{cart=cart.filter(x=>x.id!==i.id);save()};row.append(info,remove);$('cart-items').append(row)})}
 const cartReminder=document.createElement('section');cartReminder.className='cart-reminder';cartReminder.hidden=true;cartReminder.tabIndex=-1;cartReminder.setAttribute('aria-label','Información sobre mi consulta');let reminderText=document.createElement('div');reminderText.setAttribute('role','status');let reminderTitle=document.createElement('strong');reminderTitle.textContent='Tus repuestos siguen en Mi consulta';let reminderDescription=document.createElement('p');reminderDescription.textContent='Puedes agregar más repuestos y consultar tu lista cuando quieras.';reminderText.append(reminderTitle,reminderDescription);let reminderActions=document.createElement('div');reminderActions.className='cart-reminder-actions';let reminderView=document.createElement('button');reminderView.type='button';reminderView.className='cart-reminder-view';reminderView.textContent='Ver mi consulta';let reminderDismiss=document.createElement('button');reminderDismiss.type='button';reminderDismiss.className='cart-reminder-dismiss';reminderDismiss.textContent='Entendido';reminderActions.append(reminderView,reminderDismiss);cartReminder.append(reminderText,reminderActions);document.body.append(cartReminder);function openCart(){cartReminder.hidden=true;$('overlay').hidden=false;renderCart()}function closeCart(){$('overlay').hidden=true}reminderView.onclick=openCart;reminderDismiss.onclick=()=>{cartReminder.hidden=true};$('open-cart').onclick=openCart;$('close-cart').onclick=closeCart;$('continue').onclick=()=>{closeCart();if(cart.length){cartReminder.hidden=false;cartReminder.focus({preventScroll:true})}};$('overlay').onclick=e=>{if(e.target===$('overlay'))closeCart()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCart()});$('send').onclick=async()=>{if(!cart.length)return;const selectedItems=cart.map(i=>({qty:i.qty,product:products.find(p=>p.id===i.id)})).filter(i=>i.product);if(!selectedItems.length)return;const chosen=selectedVehicle||null;const popup=window.open('about:blank','_blank');if(!popup){alert('Permite las ventanas emergentes para abrir WhatsApp.');return}popup.opener=null;$('send').disabled=true;try{const ids=selectedItems.map(i=>i.product.id);const codes=await get('product_codes','select=product_id,code&product_id=in.('+encodeURIComponent(ids.join(','))+')');const lines=selectedItems.map(i=>{let p=i.product,code=codes.find(c=>c.product_id===p.id)?.code;return [`• ${p.name}`,p.description?`  Descripción: ${p.description}`:'',p.brand?`  Marca: ${p.brand}`:'',code?`  Código: ${code}`:'',`  Cantidad: ${i.qty}`].filter(Boolean).join('\n')});const msg=['Hola, TVD REPUESTOS. Quisiera consultar por:',...lines,chosen?`Mi vehículo: ${vehicleLabel(chosen)}`:''].filter(Boolean).join('\n\n');popup.location.replace('https://wa.me/59178798194?text='+encodeURIComponent(msg))}catch(err){popup.close();alert('No pudimos preparar la consulta. Intenta de nuevo.')}finally{$('send').disabled=false}};
 const detailSection=document.createElement('section');detailSection.className='product-detail wrap';detailSection.hidden=true;detailSection.setAttribute('aria-label','Detalles del repuesto');document.querySelector('main').after(detailSection);let previousScroll=0,activeProductId=null,catalogReady=false;function node(tag,cls,text){let e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}function compactYears(input){let years=[...new Set(input.map(Number).filter(Number.isInteger))].sort((a,b)=>a-b),out=[];for(let i=0;i<years.length;i++){let first=years[i],last=first;while(i+1<years.length&&years[i+1]===last+1)last=years[++i];out.push(first===last?String(first):first+'–'+last)}return out.join(', ')}function productUrl(id){let url=new URL('./',window.location.href);url.searchParams.set('repuesto',id);return url.toString()}function clearProductUrl(){let url=new URL(window.location.href);url.searchParams.delete('repuesto');history.replaceState(null,'',url)}function closeProductView(){activeProductId=null;detailSection.hidden=true;document.querySelector('main').hidden=false;document.querySelector('footer').hidden=false;window.scrollTo({top:previousScroll,behavior:'auto'})}function closeProduct(){if(history.state?.tvdProductEntry&&new URL(window.location.href).searchParams.has('repuesto')){history.back();return}clearProductUrl();closeProductView()}async function consultProduct(p,button){let popup=window.open('about:blank','_blank');if(!popup){alert('Permite las ventanas emergentes para abrir WhatsApp.');return}popup.opener=null;button.disabled=true;let code='';try{let codes=await Promise.race([get('product_codes','select=product_id,code&product_id=eq.'+encodeURIComponent(p.id)),new Promise(resolve=>setTimeout(()=>resolve([]),5000))]);code=codes?.find(item=>String(item.product_id)===String(p.id))?.code||''}catch{}let lines=['Hola, TVD REPUESTOS. Quisiera consultar por este repuesto:',p.name,p.description?'Descripción: '+p.description:'',p.brand?'Marca: '+p.brand:'',code?'Código: '+code:'',selectedVehicle?'Mi vehículo: '+vehicleLabel(selectedVehicle):'','Enlace: '+productUrl(p.id)].filter(Boolean);popup.location.replace('https://wa.me/59178798194?text='+encodeURIComponent(lines.join('\n')));button.disabled=false}function openProduct(p,{updateUrl=true}={}){if(detailSection.hidden)previousScroll=window.scrollY;if(updateUrl)history.pushState({tvdProductEntry:true},'',productUrl(p.id));activeProductId=p.id;detailSection.replaceChildren();let back=node('button','detail-back',history.state?.tvdProductEntry?'← Volver a los resultados':'← Volver al catálogo');back.type='button';back.onclick=closeProduct;detailSection.append(back);let layout=node('div','detail-layout'),gallery=node('div','detail-gallery'),info=node('div','detail-info');let urls=[...new Set([p.image_url,...productImages.filter(i=>i.product_id===p.id).map(i=>i.image_url)].filter(Boolean))];if(urls.length){let position=0,openImage=node('button','detail-image');openImage.type='button';openImage.setAttribute('aria-label','Ampliar foto de '+p.name);let img=document.createElement('img');img.src=urls[0];img.alt=p.name;openImage.append(img);let lightbox=node('dialog','image-lightbox');let close=node('button','lightbox-close','Cerrar ×');close.type='button';close.onclick=()=>lightbox.close();let large=document.createElement('img');large.alt=p.name;lightbox.append(close,large);let counter=null,modalCounter=null;let update=()=>{img.src=urls[position];large.src=urls[position];if(counter)counter.textContent=(position+1)+' / '+urls.length;if(modalCounter)modalCounter.textContent=(position+1)+' / '+urls.length};let move=delta=>{position=(position+delta+urls.length)%urls.length;update()};openImage.onclick=()=>{update();lightbox.showModal()};lightbox.addEventListener('click',e=>{if(e.target===lightbox)lightbox.close()});gallery.append(openImage,node('p','detail-zoom-hint','Selecciona la foto para ampliarla.'),lightbox);if(urls.length>1){lightbox.classList.add('lightbox-multiple');let nav=node('div','photo-nav'),prev=node('button','','‹'),next=node('button','','›');counter=node('span');prev.type=next.type='button';prev.setAttribute('aria-label','Foto anterior');next.setAttribute('aria-label','Foto siguiente');prev.onclick=()=>move(-1);next.onclick=()=>move(1);nav.append(prev,counter,next);gallery.append(nav);let modalPrev=node('button','lightbox-prev','‹'),modalNext=node('button','lightbox-next','›');modalCounter=node('span','lightbox-counter');modalCounter.setAttribute('aria-live','polite');modalPrev.type=modalNext.type='button';modalPrev.setAttribute('aria-label','Foto anterior');modalNext.setAttribute('aria-label','Foto siguiente');modalPrev.onclick=()=>move(-1);modalNext.onclick=()=>move(1);lightbox.append(modalPrev,modalNext,modalCounter);lightbox.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();move(-1)}else if(e.key==='ArrowRight'){e.preventDefault();move(1)}})}update()}else gallery.append(node('div','detail-no-image','Imagen no disponible'));info.append(node('div','small-label','DETALLES DEL REPUESTO'),node('h1','detail-title',p.name));if(p.brand)info.append(node('p','detail-brand','Marca: '+p.brand));if(p.description){info.append(node('h2','','Descripción'),node('p','detail-description',p.description))}let addButton=node('button','detail-add','+ Agregar a mi consulta');addButton.type='button';addButton.onclick=()=>add(p);let whatsappButton=node('button','detail-whatsapp','Consultar por WhatsApp');whatsappButton.type='button';whatsappButton.onclick=()=>consultProduct(p,whatsappButton);info.append(addButton,whatsappButton,node('p','detail-note','La disponibilidad y compatibilidad se confirman con nuestro equipo.'));layout.append(gallery,info);detailSection.append(layout);let applications=node('div','detail-applications');applications.append(node('h2','','Vehículos compatibles'),node('p','','Selecciona una marca para ver sus modelos, años y versiones.'),node('p','fit-years-notice','Los años indicados pueden no incluir todos los años compatibles. Si no encuentras el año de tu vehículo, consúltanos por WhatsApp.'));let related=fits.filter(f=>f.product_id===p.id).map(f=>vehicles.find(v=>v.id===f.vehicle_id)).filter(Boolean);if(!related.length)applications.append(node('p','detail-empty','No hay aplicaciones registradas. Consúltanos por WhatsApp.'));else{let makes=unique(related.map(v=>v.make));for(let make of makes){let group=document.createElement('details');group.className='fit-group';let summary=document.createElement('summary');let brand=node('span','fit-make',make),hint=node('span','fit-toggle-label','Ver modelos y años'),icon=node('span','fit-toggle-icon','+');icon.setAttribute('aria-hidden','true');summary.append(brand,hint,icon);group.addEventListener('toggle',()=>{hint.textContent=group.open?'Ocultar modelos y años':'Ver modelos y años';icon.textContent=group.open?'−':'+'});group.append(summary);let entries=compatibilityGroups(related.filter(v=>v.make===make));for(const {model,version,years,notes} of entries){const extra=notes.length?' (incluye '+notes.join(', ')+')':'';group.append(node('p','fit-row',model+' · '+version+' · '+compactYears(years)+extra))}applications.append(group)}}detailSection.append(applications);document.querySelector('main').hidden=true;document.querySelector('footer').hidden=true;detailSection.hidden=false;window.scrollTo({top:0,behavior:'auto'});back.focus({preventScroll:true})}document.querySelectorAll('header a[href^="#"]').forEach(link=>link.addEventListener('click',()=>{if(!detailSection.hidden){clearProductUrl();closeProductView()}}));function showUnavailableProduct(){activeProductId=null;previousScroll=0;detailSection.replaceChildren();let title=node('h1','detail-title','Repuesto no disponible'),description=node('p','detail-description','No encontramos este repuesto o ya no está disponible. Puedes volver al catálogo o consultarnos por WhatsApp.'),back=node('button','detail-back','Volver al catálogo');back.type='button';back.onclick=closeProduct;detailSection.append(back,title,description);document.querySelector('main').hidden=true;document.querySelector('footer').hidden=true;detailSection.hidden=false;window.scrollTo({top:0,behavior:'auto'});back.focus({preventScroll:true})}function syncProductRoute(){if(!catalogReady)return;let id=new URL(window.location.href).searchParams.get('repuesto');if(!id){if(!detailSection.hidden)closeProductView();return}let p=products.find(item=>String(item.id)===id);if(!p){showUnavailableProduct();return}if(detailSection.hidden||activeProductId!==p.id)openProduct(p,{updateUrl:false})}window.addEventListener('popstate',syncProductRoute);
-async function init(){try{[categories,vehicles,products,fits,productImages,productCategoryLinks]=await Promise.all([getAll('categories','select=id,name&order=id'),getAll('vehicles','select=id,make,model,year,version&order=id'),getAll('products','select=id,name,description,brand,search_aliases,image_url,category_id&order=created_at.desc,id'),getAll('product_vehicles','select=product_id,vehicle_id&order=product_id,vehicle_id'),getAll('product_images','select=product_id,image_url,sort_order,created_at,id&order=product_id,sort_order,created_at,id'),getAll('product_extra_categories','select=product_id,category_id&order=product_id,category_id')]);const liveProductIds=new Set(products.map(p=>p.id));const liveVehicleIds=new Set(fits.filter(f=>liveProductIds.has(f.product_id)).map(f=>f.vehicle_id));vehicles=vehicles.filter(v=>liveVehicleIds.has(v.id));let previous=['make','model','year','version'].map(id=>$(id).value);renderCategories();fillMakes();options($('model'),[],'Selecciona modelo');options($('year'),[],'Todos los años');options($('version'),[],'Todas las versiones');if(previous[0]&&vehicles.some(v=>v.make===previous[0])){$('make').value=previous[0];$('make').onchange();if(previous[1]&&vehicles.some(v=>v.make===previous[0]&&displayModel(v)===previous[1])){$('model').value=previous[1];$('model').onchange();if(previous[2]&&vehicles.some(v=>v.make===previous[0]&&displayModel(v)===previous[1]&&String(v.year)===previous[2])){$('year').value=previous[2];$('year').onchange()}if(previous[3]&&[...$('version').options].some(o=>o.value===previous[3]))$('version').value=previous[3]}}renderCart();if(!$('catalog').hidden)renderProducts();let firstLoad=!catalogReady;catalogReady=true;if(firstLoad||new URL(window.location.href).searchParams.has('repuesto'))syncProductRoute()}catch(err){$('category-grid').textContent='No pudimos cargar el catálogo. Por favor, consulta por WhatsApp.';console.error(err)}}init();document.addEventListener('visibilitychange',()=>{if(!document.hidden)init()});
+// Consultar solo aplicaciones visibles con el mismo acceso público del catálogo.
+async function vehiclePage(offset){
+  const query='select=id,make,model,year,version,p:product_vehicles!inner(i:product_id)&order=id&limit=1000&offset='+offset;
+  const headers={apikey:KEY,Authorization:'Bearer '+KEY};
+  if(!offset)headers.Prefer='count=exact';
+  const response=await fetch(URL_BASE+'/rest/v1/vehicles?'+query,{headers});
+  if(!response.ok)throw Error('No se pudieron cargar las aplicaciones.');
+  const total=Number(response.headers.get('content-range')?.split('/')[1]);
+  return {rows:await response.json(),total};
+}
+async function loadApplications(){
+  try{
+    const {rows,total}=await vehiclePage(0);
+    if(!Number.isInteger(total)||rows.length!==Math.min(total,1000))throw Error('Recuento incompleto');
+    for(let start=1000;start<total;start+=6000){
+      const batch=[];
+      for(let offset=start;offset<Math.min(start+6000,total);offset+=1000)batch.push(vehiclePage(offset));
+      for(const page of await Promise.all(batch))rows.push(...page.rows);
+    }
+    if(rows.length!==total||new Set(rows.map(r=>r.id)).size!==total)throw Error('El catálogo cambió durante la carga');
+    const list=[],links=[];
+    for(const {p,...v} of rows){
+      if(!p.length||p.length>=1000)throw Error('Revisar paginación');
+      list.push(v);
+      for(const item of p)links.push({vehicle_id:v.id,product_id:item.i});
+    }
+    return [list,links];
+  }catch{
+    // Respaldo si la API no admite el recuento o la relación anidada.
+    return Promise.all([getAll('vehicles','select=id,make,model,year,version&order=id'),getAll('product_vehicles','select=product_id,vehicle_id&order=product_id,vehicle_id')]);
+  }
+}
+let loading=false,loadFailed=false,lastUpdate=0;
+function pendingMessage(target){
+  target.textContent=loadFailed?'No se pudo cargar el catálogo. ':'Cargando repuestos…';
+  if(loadFailed){
+    const retry=node('button','','Reintentar');
+    retry.type='button';
+    retry.onclick=()=>init();
+    target.append(retry);
+  }
+}
+async function init(){
+  if(loading)return;
+  loading=true;
+  loadFailed=false;
+  if(!catalogReady){
+    pendingMessage($('category-grid'));
+    if(!$('catalog').hidden)renderProducts();
+    if(!$('overlay').hidden)renderCart();
+    fillVersions();
+  }
+  try{
+    const [cats,[list,links],items,images,extras]=await Promise.all([
+      getAll('categories','select=id,name&order=id'),
+      loadApplications(),
+      getAll('products','select=id,name,description,brand,search_aliases,image_url,category_id&order=created_at.desc,id'),
+      getAll('product_images','select=product_id,image_url,sort_order,created_at,id&order=product_id,sort_order,created_at,id'),
+      getAll('product_extra_categories','select=product_id,category_id&order=product_id,category_id')
+    ]);
+    const live=new Set(items.map(p=>p.id));
+    fits=links.filter(f=>live.has(f.product_id));
+    const ids=new Set(fits.map(f=>f.vehicle_id));
+    vehicles=list.filter(v=>ids.has(v.id));
+    categories=cats;products=items;productImages=images;productCategoryLinks=extras;
+    const firstLoad=!catalogReady;
+    catalogReady=true;
+    refreshDirectory();
+    fillMakes(true);
+    fillModels(true);
+    renderCategories();
+    renderCart();
+    if(!$('catalog').hidden)renderProducts();
+    if(firstLoad||new URL(window.location.href).searchParams.has('repuesto'))syncProductRoute();
+    lastUpdate=Date.now();
+  }catch(err){
+    if(!catalogReady){
+      loadFailed=true;
+      pendingMessage($('category-grid'));
+      fillVersions(true);
+      if(!$('catalog').hidden)renderProducts();
+      if(!$('overlay').hidden)renderCart();
+    }
+    console.error(err);
+  }finally{loading=false}
+}
+fillMakes();
+init();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastUpdate>60000)init()});
+window.addEventListener('online',()=>{if(loadFailed)init()});
