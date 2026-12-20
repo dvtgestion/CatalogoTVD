@@ -227,8 +227,14 @@ if ('ResizeObserver' in window) {
 }
 function vehicleLabel(v){return [v.make,v.model,v.year,v.version].filter(Boolean).join(' ')}function showCatalog(){$('catalog').hidden=false;$('catalog-heading').textContent=categories.find(c=>c.id===selectedCategory)?.name||($('query').value?'Resultados de búsqueda':'Repuestos para tu vehículo');$('vehicle-summary').textContent=selectedVehicle?'Vehículo seleccionado: '+vehicleLabel(selectedVehicle)+' · Confirma la compatibilidad con nuestro equipo.':'Explora los repuestos disponibles o selecciona tu vehículo arriba.';let category=categories.find(c=>c.id===selectedCategory);$('query-label').textContent=category?'Buscar en '+category.name:'Buscar en estos resultados';updateSearchHint();$('catalog').scrollIntoView({behavior:'smooth'});renderProducts()}
 $('vehicle-form').onsubmit=e=>{e.preventDefault();let make=$('make').value,model=$('model').value;if(!make||!model){alert('Selecciona al menos marca y modelo para continuar.');return}selectedVehicle={make,model,year:$('year').value,version:$('version').value};selectedCategory='';$('query').value='';$('quick-query').value='';showCatalog()};$('quick-search-form').onsubmit=e=>{e.preventDefault();let value=$('quick-query').value.trim();if(!value){$('quick-query').focus();return}resetVehicle();selectedCategory='';$('query').value=value;showCatalog()};$('back').onclick=()=>{resetVehicle();$('catalog').hidden=true;$('categorias').scrollIntoView({behavior:'smooth'})};$('clear').onclick=()=>{$('query').value='';$('quick-query').value='';renderProducts();$('query').focus()};$('query').addEventListener('input',()=>{$('quick-query').value=$('query').value;deferResults()});
-const SEARCH_ALIASES={amortiguador:['amortiguador','amortiguadores','amortecedor','amortecedores'],delantero:['delantero','delantera','delanteros','delanteras','dianteiro','dianteira','dianteiros','dianteiras'],trasero:['trasero','trasera','traseros','traseras','traseiro','traseira','traseiros','traseiras'],bujia:['bujia','bujias','vela','velas'],filtro:['filtro','filtros'],rodamiento:['rodamiento','rodamientos','rolamento','rolamentos'],resorte:['resorte','resortes','mola','molas']};const STOP_WORDS=new Set(['de','del','da','do','dos','das','para','por','el','la','las','los','y','e']);function canonical(word){for(const [key,forms] of Object.entries(SEARCH_ALIASES)){if(forms.some(f=>f===word||(word.length>=4&&f.startsWith(word))))return key}return word.length>4&&word.endsWith('s')?word.slice(0,-1):word}function searchTokens(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().match(/[a-z0-9]+/g)?.filter(w=>!STOP_WORDS.has(w)).map(canonical)||[]}function distance(a,b){if(Math.abs(a.length-b.length)>2)return 99;let row=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));row=next}return row[b.length]}
-function matchesWord(w,h){if(w===h)return true;if(/\d/.test(w)||/\d/.test(h))return false;if(w.length>=2&&h.startsWith(w))return true;let limit=w.length>=8?2:w.length>=5?1:0;return limit>0&&distance(w,h)<=limit}
+const SEARCH_ALIASES={kit:['kit','kits'],cable:['cable','cables','cabo','cabos'],amortiguador:['amortiguador','amortiguadores','amortecedor','amortecedores'],delantero:['delantero','delantera','delanteros','delanteras','dianteiro','dianteira','dianteiros','dianteiras'],trasero:['trasero','trasera','traseros','traseras','traseiro','traseira','traseiros','traseiras'],bujia:['bujia','bujias','vela','velas'],filtro:['filtro','filtros'],rodamiento:['rodamiento','rodamientos','rolamento','rolamentos'],resorte:['resorte','resortes','mola','molas']};const STOP_WORDS=new Set(['de','del','da','do','dos','das','para','por','el','la','las','los','y','e']);function canonical(word){for(const [key,forms] of Object.entries(SEARCH_ALIASES)){if(forms.some(f=>f===word||(word.length>=4&&f.startsWith(word))))return key}return word.length>4&&word.endsWith('s')?word.slice(0,-1):word}function searchTokens(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().match(/[a-z0-9]+/g)?.filter(w=>!STOP_WORDS.has(w)).map(canonical)||[]}function distance(a,b){if(Math.abs(a.length-b.length)>2)return 99;let row=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));row=next}return row[b.length]}
+function swappedLetters(a,b){
+  if(a.length!==b.length||a.length<4)return false;
+  let i=0;
+  while(i<a.length&&a[i]===b[i])i++;
+  return i+1<a.length&&a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2);
+}
+function matchesWord(w,h){if(w===h)return true;if(/\d/.test(w)||/\d/.test(h))return false;if((w.length>=2&&h.startsWith(w))||swappedLetters(w,h))return true;let limit=w.length>=8?2:w.length>=5?1:0;return limit>0&&distance(w,h)<=limit}
 function searchMatches(query,fields){const hay=searchTokens(fields);return searchTokens(query).every(w=>hay.some(h=>matchesWord(w,h)))}
 // Agrupar nombres comerciales solo en la vitrina. Mantener los vínculos
 // originales para filtrar por año, motorización y carrocería.
@@ -464,32 +470,46 @@ function wordScore(a,b,short=false){
   if(b.startsWith(a))return 1;
   if(partWords.has(a)||STOP_WORDS.has(a))return Infinity;
   if((a.length<4||b.length<4)&&!short)return Infinity;
-  if(a.length===b.length){
-    const i=[...a].findIndex((c,j)=>c!==b[j]);
-    if(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2))return 2;
-  }
+  if(swappedLetters(a,b))return 2;
   const d=distance(a,b);
   return d<=(b.length>=8?2:1)?d+1:Infinity;
+}
+// Reservar una posición distinta para cada palabra del modelo. No consumir
+// el repuesto, el año ni el motor que el cliente escribió entre ellas.
+function namePositions(words,parts,short){
+  if(parts.length>words.length)return null;
+  const used=new Set(),missing=[];
+  for(const part of parts){
+    const i=words.findIndex((word,j)=>word===part&&!used.has(j));
+    if(i<0)missing.push(part);else used.add(i);
+  }
+  let cost=0;
+  for(const part of missing){
+    let index=-1,min=Infinity;
+    for(let i=0;i<words.length;i++){
+      if(used.has(i))continue;
+      const score=wordScore(words[i],part,short);
+      if(score<min){min=score;index=i}
+    }
+    if(index<0)return null;
+    used.add(index);
+    cost+=min;
+  }
+  return {positions:[...used].sort((a,b)=>a-b),cost};
 }
 function bestNames(words,entries,short=false){
   let best=Infinity,hits=[];
   for(const entry of entries){
     const parts=entry.parts;
-    // Una Y aislada puede ser un Lancia, pero suele ser una conjunción.
     if(parts.length===1&&parts[0]==='y'&&words.length>1)continue;
-    for(let i=0;i<=words.length-parts.length;i++){
-      let cost=0;
-      for(let j=0;j<parts.length;j++){
-        cost+=wordScore(words[i+j],parts[j],short);
-        if(!Number.isFinite(cost))break;
-      }
-      if(!Number.isFinite(cost))continue;
-      // Un complemento reconocido (p. ej. Palio Wekend) especifica el modelo.
-      const score=cost>0&&parts.length>1&&words[i]===parts[0]&&cost<=2?
-        -parts.length+0.5:cost*20-parts.length;
-      if(score<best){best=score;hits=[]}
-      if(score===best)hits.push({...entry,start:i,cost});
-    }
+    const match=namePositions(words,parts,short);
+    if(!match)continue;
+    const {positions,cost}=match;
+    // Una variante con un error leve (Palio Wekend) prima sobre el modelo base.
+    const score=cost>0&&parts.length>1&&cost<=2&&parts.some(w=>words.includes(w))?
+      -parts.length+0.5:cost*20-parts.length;
+    if(score<best){best=score;hits=[]}
+    if(score===best)hits.push({...entry,positions,cost});
   }
   return hits;
 }
@@ -498,23 +518,21 @@ function modelSearch(value){
   const words=vehicleWords(value.replace(/\bvolks\s+wagen\b/ig,'volkswagen'));
   if(!words.length)return null;
   const brand=bestNames(words,brands.filter(b=>b.parts[0]!=='chevy'||!words.includes('500')))[0];
-  const rest=words.slice();
-  if(brand)rest.splice(brand.start,brand.parts.length);
+  const rest=words.filter((_,i)=>!brand?.positions.includes(i));
   const candidates=brand?models.filter(x=>x.make===brand.make):models;
   let matches=bestNames(rest,candidates);
   if(!matches.length&&(brand||rest.length===1))matches=bestNames(rest,candidates,true);
   if(!matches.length)return null;
   const first=matches[0];
-  if(!brand&&first.cost&&(rest[first.start].length<3||partPrefixes.has(rest[first.start])))return null;
+  if(!brand&&first.cost&&(rest[first.positions[0]].length<3||partPrefixes.has(rest[first.positions[0]])))return null;
   const byMake=new Map(),labels=new Set();
   for(const hit of matches){
-    if(hit.start!==first.start)continue;
+    if(hit.positions.some((pos,i)=>pos!==first.positions[i]))continue;
     labels.add(hit.label);
     if(!byMake.has(hit.make))byMake.set(hit.make,new Set());
     for(const name of hit.names)byMake.get(hit.make).add(name);
   }
-  rest.splice(first.start,first.parts.length);
-  const terms=searchTokens(rest.join(' '));
+  const terms=searchTokens(rest.filter((_,i)=>!first.positions.includes(i)).join(' '));
   const motor=value.match(/\b(\d)[.,](\d)\b/);
   return {byMake,label:[...labels].join(' / '),terms,motor:motor?motor[1]+'.'+motor[2]:'',needsVersion:terms.some(w=>/\d/.test(w)||engineWords.has(w))};
 }
@@ -565,16 +583,54 @@ async function modelMatches(scope,chosen){
   }));
   return p=>tests.some(test=>test(p));
 }
+// La categoría puede reunir varios repuestos. El título identifica cuál
+// se ofrece. Conservar los relacionados después de los resultados directos.
+const partTypes=['kit','cable','resistencia','soporte','portamacero','macero','rodamiento',
+  'amortiguador','bujia','electroventilador','filtro','bomba','manguera','termostato',
+  'resorte','rotula','sensor','bobina','buje','tensor','polea','correa','empaque','reten'];
+const partDetails={
+  filtro:['aceite','aire','cabina','combustible'],
+  bomba:['agua','aceite','embrague','direccion','combustible'],
+  kit:['amortiguador','embrague'],soporte:['amortiguador','motor'],
+  rodamiento:['palier','amortiguador'],cable:['bujia']
+};
+function partIntent(terms){
+  const has=word=>terms.some(t=>t.length>=3&&matchesWord(t,word));
+  const type=partTypes.find(has);
+  if(!type)return null;
+  const detail=partDetails[type]?.find(has);
+  return p=>{
+    const title=searchTokens(p.name);
+    const head=title[0]||'';
+    const exact=head.startsWith(type)
+      ||(title[1]===type&&['juego','par','conjunto'].includes(head))
+      ||(type==='rodamiento'&&detail==='amortiguador'&&title.includes(type));
+    return exact&&(!detail||title.includes(detail));
+  };
+}
+function orderParts(items,terms){
+  const direct=partIntent(terms);
+  if(!direct)return {items,split:-1};
+  const primary=[],related=[];
+  for(const p of items)(direct(p)?primary:related).push(p);
+  if(!related.length)return {items,split:-1};
+  return {items:primary.concat(related),split:primary.length};
+}
 async function suggestionItems(value,withinCategory){
   let query=value.trim();if(query.length<2||!searchTokens(query).length)return [];
   let items=[],seen=new Set(),scope=modelSearch(query);
   const chosen=withinCategory&&selectedVehicle;
   const match=(scope||chosen)?await modelMatches(scope,chosen):null;
   function add(label,type,matchedAlias,product){let k=product?.id||label.toLocaleLowerCase('es');if(!seen.has(k)){seen.add(k);items.push({label,type,matchedAlias,product})}}
-  if(!withinCategory&&!scope){for(let c of categories)if(searchMatches(query,c.name))add(c.name,'Categoría')}
+  const terms=scope?scope.terms:searchTokens(query);
+  const direct=partIntent(terms);
+  function addCategories(){
+    if(!withinCategory&&!scope)for(const c of categories)if(searchMatches(query,c.name))add(c.name,'Categoría');
+  }
+  if(!direct)addCategories();
   for(let p of products){
     if(withinCategory&&selectedCategory&&!inCategory(p,selectedCategory))continue;
-    if(match&&!match(p))continue;
+    if((match&&!match(p))||(direct&&!direct(p)))continue;
     if(scope){
       add(p.name,'Repuesto',scope.label,p);
       if(items.length>=6)break;
@@ -584,6 +640,7 @@ async function suggestionItems(value,withinCategory){
     let matchingAlias=aliases.find(alias=>searchMatches(query,alias));
     if(searchMatches(query,p.name)||matchingAlias)add(p.name,'Repuesto',matchingAlias&&!searchMatches(query,p.name)?matchingAlias:'');
   }
+  if(direct)addCategories();
   return items.slice(0,6)
 }
 function setupSearchSuggestions(id,withinCategory){
@@ -690,10 +747,9 @@ async function textResults(q,pool,seq){
   await Promise.all([worker(),worker(),worker()]);
   return found;
 }
-async function searchResults(q,chosen,category,seq){
+async function searchResults(q,chosen,category,seq,scope=modelSearch(q)){
   const pool=category?products.filter(p=>inCategory(p,category)):products;
   if(!q&&!chosen)return pool;
-  const scope=modelSearch(q);
   if(scope)return pool.filter(await modelMatches(scope,chosen));
   if(!chosen){
     const found=await textResults(q,pool,seq);
@@ -724,8 +780,11 @@ async function renderProducts(){
   $('empty').hidden=true;
   $('result-count').textContent='Buscando repuestos…';
   $('product-grid').replaceChildren();
-  let found;
-  try{found=await searchResults(q,chosen,category,seq)}
+  let found,scope;
+  try{
+    scope=q?modelSearch(q):null;
+    found=await searchResults(q,chosen,category,seq,scope);
+  }
   catch(err){
     if(seq===renderRequest)retryLoad($('result-count'),()=>{
       if(!vocabulary)startDirectory();
@@ -734,7 +793,20 @@ async function renderProducts(){
     return;
   }
   if(seq!==renderRequest)return;
-  $('result-count').textContent=`${found.length} resultado${found.length===1?'':'s'}`;$('empty').hidden=found.length>0;$('product-grid').replaceChildren();found.forEach(p=>{let card=document.createElement('article');card.className='product';let art=document.createElement('div');art.className='product-art';let urls=[...new Set([p.image_url,...productImages.filter(i=>i.product_id===p.id).map(i=>i.image_url)].filter(Boolean))];let controls=null;if(urls.length){let img=document.createElement('img');img.loading='lazy';img.src=urls[0];img.alt=p.name;img.style.cssText='display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain';let imageButton=document.createElement('button');imageButton.type='button';imageButton.className='product-image-link';imageButton.setAttribute('aria-label','Ver detalles de '+p.name);imageButton.onclick=()=>openProduct(p);imageButton.append(img);art.append(imageButton);if(urls.length>1){let position=0;controls=document.createElement('div');controls.className='photo-nav';let prev=document.createElement('button'),next=document.createElement('button'),counter=document.createElement('span');prev.type='button';next.type='button';prev.textContent='‹';next.textContent='›';prev.setAttribute('aria-label','Foto anterior de '+p.name);next.setAttribute('aria-label','Foto siguiente de '+p.name);let update=()=>{img.src=urls[position];counter.textContent=(position+1)+' / '+urls.length};prev.onclick=()=>{position=(position+urls.length-1)%urls.length;update()};next.onclick=()=>{position=(position+1)%urls.length;update()};update();controls.append(prev,counter,next)}}else art.textContent=categoryIcon(p.category_id);let h=document.createElement('h3');h.style.marginTop='15px';let detailLink=document.createElement('button');detailLink.type='button';detailLink.className='product-detail-link';detailLink.textContent=p.name;detailLink.onclick=()=>openProduct(p);h.append(detailLink);let desc=document.createElement('p');desc.textContent=[p.brand,p.description].filter(Boolean).join(' · ');let btn=document.createElement('button');btn.className='add';btn.textContent='+ Agregar a la consulta';btn.onclick=()=>add(p);card.append(art);if(controls)card.append(controls);card.append(h,desc,btn);$('product-grid').append(card)})}
+  const ordered=orderParts(found,scope?.terms||searchTokens(q));
+  const count=ordered.split<0?found.length:ordered.split;
+  const related=found.length-count;
+  $('result-count').textContent=count+' resultado'+(count===1?'':'s')+
+    (related?' · '+related+' relacionado'+(related===1?'':'s'):'');
+  $('empty').hidden=found.length>0;
+  $('product-grid').replaceChildren();
+  ordered.items.forEach((p,index)=>{
+    if(index===ordered.split){
+      const heading=node('h3','related-heading','Repuestos relacionados');
+      heading.style.cssText='grid-column:1/-1;margin:12px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:16px';
+      $('product-grid').append(heading);
+    }
+    let card=document.createElement('article');card.className='product';let art=document.createElement('div');art.className='product-art';let urls=[...new Set([p.image_url,...productImages.filter(i=>i.product_id===p.id).map(i=>i.image_url)].filter(Boolean))];let controls=null;if(urls.length){let img=document.createElement('img');img.loading='lazy';img.src=urls[0];img.alt=p.name;img.style.cssText='display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain';let imageButton=document.createElement('button');imageButton.type='button';imageButton.className='product-image-link';imageButton.setAttribute('aria-label','Ver detalles de '+p.name);imageButton.onclick=()=>openProduct(p);imageButton.append(img);art.append(imageButton);if(urls.length>1){let position=0;controls=document.createElement('div');controls.className='photo-nav';let prev=document.createElement('button'),next=document.createElement('button'),counter=document.createElement('span');prev.type='button';next.type='button';prev.textContent='‹';next.textContent='›';prev.setAttribute('aria-label','Foto anterior de '+p.name);next.setAttribute('aria-label','Foto siguiente de '+p.name);let update=()=>{img.src=urls[position];counter.textContent=(position+1)+' / '+urls.length};prev.onclick=()=>{position=(position+urls.length-1)%urls.length;update()};next.onclick=()=>{position=(position+1)%urls.length;update()};update();controls.append(prev,counter,next)}}else art.textContent=categoryIcon(p.category_id);let h=document.createElement('h3');h.style.marginTop='15px';let detailLink=document.createElement('button');detailLink.type='button';detailLink.className='product-detail-link';detailLink.textContent=p.name;detailLink.onclick=()=>openProduct(p);h.append(detailLink);let desc=document.createElement('p');desc.textContent=[p.brand,p.description].filter(Boolean).join(' · ');let btn=document.createElement('button');btn.className='add';btn.textContent='+ Agregar a la consulta';btn.onclick=()=>add(p);card.append(art);if(controls)card.append(controls);card.append(h,desc,btn);$('product-grid').append(card)})}
 function save(){localStorage.setItem('tvd-catalog-cart',JSON.stringify(cart));renderCart()}function add(p){let item=cart.find(i=>i.id===p.id);if(item)item.qty++;else cart.push({id:p.id,qty:1});save();openCart()}
 function renderCart(){if(!catalogReady){$('send').disabled=true;pendingMessage($('cart-items'));return}cart=cart.filter(i=>products.some(p=>p.id===i.id)&&i.qty>0);let count=cart.reduce((n,i)=>n+i.qty,0);$('cart-count').textContent=count;$('drawer-count').textContent=`(${count})`;$('send').disabled=!count;$('cart-items').replaceChildren();if(!count){$('cart-items').textContent='Aún no agregaste repuestos a tu consulta.';return}cart.forEach(i=>{let p=products.find(p=>p.id===i.id),row=document.createElement('div');row.className='cart-item';let info=document.createElement('div');info.className='cart-info';let title=document.createElement('strong');title.textContent=p.name;let detail=document.createElement('p');detail.textContent=[p.brand,p.description].filter(Boolean).join(' · ');let q=document.createElement('div');q.className='qty';let minus=document.createElement('button');minus.textContent='−';minus.setAttribute('aria-label','Disminuir cantidad');minus.onclick=()=>{i.qty--;save()};let n=document.createElement('span');n.textContent=i.qty;let plus=document.createElement('button');plus.textContent='+';plus.setAttribute('aria-label','Aumentar cantidad');plus.onclick=()=>{i.qty++;save()};q.append(minus,n,plus);info.append(title,detail,q);let remove=document.createElement('button');remove.className='remove';remove.textContent='Quitar';remove.onclick=()=>{cart=cart.filter(x=>x.id!==i.id);save()};row.append(info,remove);$('cart-items').append(row)})}
 const cartReminder=document.createElement('section');cartReminder.className='cart-reminder';cartReminder.hidden=true;cartReminder.tabIndex=-1;cartReminder.setAttribute('aria-label','Información sobre mi consulta');let reminderText=document.createElement('div');reminderText.setAttribute('role','status');let reminderTitle=document.createElement('strong');reminderTitle.textContent='Tus repuestos siguen en Mi consulta';let reminderDescription=document.createElement('p');reminderDescription.textContent='Puedes agregar más repuestos y consultar tu lista cuando quieras.';reminderText.append(reminderTitle,reminderDescription);let reminderActions=document.createElement('div');reminderActions.className='cart-reminder-actions';let reminderView=document.createElement('button');reminderView.type='button';reminderView.className='cart-reminder-view';reminderView.textContent='Ver mi consulta';let reminderDismiss=document.createElement('button');reminderDismiss.type='button';reminderDismiss.className='cart-reminder-dismiss';reminderDismiss.textContent='Entendido';reminderActions.append(reminderView,reminderDismiss);cartReminder.append(reminderText,reminderActions);document.body.append(cartReminder);function openCart(){cartReminder.hidden=true;$('overlay').hidden=false;renderCart()}function closeCart(){$('overlay').hidden=true}reminderView.onclick=openCart;reminderDismiss.onclick=()=>{cartReminder.hidden=true};$('open-cart').onclick=openCart;$('close-cart').onclick=closeCart;$('continue').onclick=()=>{closeCart();if(cart.length){cartReminder.hidden=false;cartReminder.focus({preventScroll:true})}};$('overlay').onclick=e=>{if(e.target===$('overlay'))closeCart()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCart()});$('send').onclick=async()=>{if(!cart.length)return;const selectedItems=cart.map(i=>({qty:i.qty,product:products.find(p=>p.id===i.id)})).filter(i=>i.product);if(!selectedItems.length)return;const chosen=selectedVehicle||null;const popup=window.open('about:blank','_blank');if(!popup){alert('Permite las ventanas emergentes para abrir WhatsApp.');return}popup.opener=null;$('send').disabled=true;try{const ids=selectedItems.map(i=>i.product.id);const codes=await get('product_codes','select=product_id,code&product_id=in.('+encodeURIComponent(ids.join(','))+')');const lines=selectedItems.map(i=>{let p=i.product,code=codes.find(c=>c.product_id===p.id)?.code;return [`• ${p.name}`,p.description?`  Descripción: ${p.description}`:'',p.brand?`  Marca: ${p.brand}`:'',code?`  Código: ${code}`:'',`  Cantidad: ${i.qty}`].filter(Boolean).join('\n')});const msg=['Hola, TVD REPUESTOS. Quisiera consultar por:',...lines,chosen?`Mi vehículo: ${vehicleLabel(chosen)}`:''].filter(Boolean).join('\n\n');popup.location.replace('https://wa.me/59178798194?text='+encodeURIComponent(msg))}catch(err){popup.close();alert('No pudimos preparar la consulta. Intenta de nuevo.')}finally{$('send').disabled=false}};
