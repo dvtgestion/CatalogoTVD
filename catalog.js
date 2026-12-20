@@ -54,7 +54,9 @@ function reuse(key,start){
   return pending;
 }
 function forModel(make,model){
-  const models=make==='Volkswagen'&&model===GOL_FAMILY?'in.(Gol,Voyage)':'eq.'+encodeURIComponent(model);
+  const family=modelGroup(make,model);
+  const names=family?unique([...family.names,...directory.filter(([m,n])=>modelGroup(m,n)===family).map(r=>r[1])]):[model];
+  const models=names.length===1?'eq.'+encodeURIComponent(model):'in.'+encodeURIComponent('('+names.map(n=>JSON.stringify(n)).join(',')+')');
   return applications('make=eq.'+encodeURIComponent(make)+'&model='+models);
 }
 function applications(filter){
@@ -80,7 +82,7 @@ function forProduct(id){
 function groupModels(rows){
   const groups=new Map();
   for(const v of rows){
-    const model=displayModel(v),key=JSON.stringify([v.make,model]);
+    const model=v.model,key=JSON.stringify([v.make,model]);
     if(!groups.has(key))groups.set(key,[v.make,model,new Set()]);
     groups.get(key)[2].add(v.year);
   }
@@ -91,7 +93,7 @@ function indexFields(models,versions){
   const fields={make:new Set(),model:new Set(),year:new Set(),version:new Set(versions)};
   for(const [make,model,years] of models){
     fields.make.add(make);
-    if(make==='Volkswagen'&&model===GOL_FAMILY){fields.model.add('Gol');fields.model.add('Voyage')}
+    if(make==='Volkswagen'&&model==='Gol / Voyage'){fields.model.add('Gol');fields.model.add('Voyage')}
     else fields.model.add(model);
     for(const year of years)fields.year.add(year);
   }
@@ -151,13 +153,13 @@ function fillMakes(keep=false){
   options($('make'),[...priority.filter(m=>makes.includes(m)),...makes.filter(m=>!priority.includes(m))],'Selecciona marca',keep);
 }
 function fillModels(keep=false){
-  const models=directory.filter(row=>row[0]===$('make').value).map(row=>row[1]);
+  const models=directory.filter(row=>row[0]===$('make').value).map(([make,model])=>displayModel({make,model}));
   options($('model'),unique(models),'Selecciona modelo',keep);
   fillYears(keep);
 }
 function fillYears(keep=false){
-  const row=directory.find(r=>r[0]===$('make').value&&r[1]===$('model').value);
-  options($('year'),row?row[2]:[],'Todos los años',keep);
+  const years=directory.filter(([make,model])=>make===$('make').value&&displayModel({make,model})===$('model').value).flatMap(r=>r[2]);
+  options($('year'),unique(years),'Todos los años',keep);
   fillVersions(keep);
 }
 function resetVehicle(){selectedVehicle='';fillMakes();fillModels()}
@@ -228,15 +230,43 @@ $('vehicle-form').onsubmit=e=>{e.preventDefault();let make=$('make').value,model
 const SEARCH_ALIASES={amortiguador:['amortiguador','amortiguadores','amortecedor','amortecedores'],delantero:['delantero','delantera','delanteros','delanteras','dianteiro','dianteira','dianteiros','dianteiras'],trasero:['trasero','trasera','traseros','traseras','traseiro','traseira','traseiros','traseiras'],bujia:['bujia','bujias','vela','velas'],filtro:['filtro','filtros'],rodamiento:['rodamiento','rodamientos','rolamento','rolamentos'],resorte:['resorte','resortes','mola','molas']};const STOP_WORDS=new Set(['de','del','da','do','dos','das','para','por','el','la','las','los','y','e']);function canonical(word){for(const [key,forms] of Object.entries(SEARCH_ALIASES)){if(forms.some(f=>f===word||(word.length>=4&&f.startsWith(word))))return key}return word.length>4&&word.endsWith('s')?word.slice(0,-1):word}function searchTokens(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().match(/[a-z0-9]+/g)?.filter(w=>!STOP_WORDS.has(w)).map(canonical)||[]}function distance(a,b){if(Math.abs(a.length-b.length)>2)return 99;let row=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));row=next}return row[b.length]}
 function matchesWord(w,h){if(w===h)return true;if(/\d/.test(w)||/\d/.test(h))return false;if(w.length>=2&&h.startsWith(w))return true;let limit=w.length>=8?2:w.length>=5?1:0;return limit>0&&distance(w,h)<=limit}
 function searchMatches(query,fields){const hay=searchTokens(fields);return searchTokens(query).every(w=>hay.some(h=>matchesWord(w,h)))}
-// Gol y Voyage conservan sus vínculos independientes. Solo se agrupan para mostrarlos.
-const GOL_FAMILY='Gol / Voyage', ALL_TRIMS='Todas las versiones';
-function golBody(v){
-  if(v.make!=='Volkswagen')return '';
-  return v.model==='Gol'?'Hatch':v.model==='Voyage'?'Sedán':'';
+// Agrupar nombres comerciales solo en la vitrina. Mantener los vínculos
+// originales para filtrar por año, motorización y carrocería.
+const GOL_FAMILY='Gol / Voyage / Country (Parati)', COUNTRY='Country / Parati', ALL_TRIMS='Todas las versiones';
+const modelGroups=[
+  {make:'Fiat',model:'Strada / RAM 700',names:['Strada','Strada/Ram700','RAM 700','Ram700'],query:/\b(?:strada|ram\s*-?\s*700)\b/i},
+  {make:'Fiat',model:'Elba (Weekend)',names:['Elba','Elba Weekend'],query:/\belba\b/i},
+  {make:'Volkswagen',model:'SpaceCross / Suran Cross',names:['SpaceCross','Suran Cross'],query:/\b(?:space|suran)\s*cross\b/i},
+  {make:'Volkswagen',model:'SpaceFox / Suran',names:['SpaceFox','Suran'],query:/\b(?:space\s*fox|suran)\b/i},
+  {make:'Volkswagen',model:GOL_FAMILY,names:['Gol','Voyage','Gol Country','Parati','Gol / Voyage','Gol Country / Parati']}
+];
+const modelKey=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const groupIndex=new Map();
+for(const group of modelGroups){
+  for(const label of [...group.names,group.model])groupIndex.set(group.make+'|'+modelKey(label),group);
 }
-function displayModel(v){return golBody(v)?GOL_FAMILY:v.model}
+function modelGroup(make,model){return groupIndex.get(make+'|'+modelKey(model))}
+function displayModel(v){return modelGroup(v.make,v.model)?.model||v.model}
+function golBody(v){
+  if(displayModel(v)!==GOL_FAMILY)return '';
+  const key=modelKey(v.model);
+  if(key.includes('country')||key==='parati')return COUNTRY;
+  return key==='gol'?'Hatch':key==='voyage'?'Sedán':'';
+}
+function applicationModel(v){
+  const body=golBody(v);
+  if(body===COUNTRY)return 'Gol Country / Parati';
+  return body?v.model:displayModel(v);
+}
 function bodyVersion(version,body){return body?version+' ('+body+')':version}
 function vehicleVersions(rows,links){
+  if(!rows.some(v=>golBody(v)===COUNTRY))return trimOptions(rows,links);
+  const wagon=rows.filter(v=>golBody(v)===COUNTRY);
+  const others=rows.filter(v=>golBody(v)!==COUNTRY);
+  const versions=trimOptions(wagon,links,true);
+  return unique([...trimOptions(others,links),...versions.map(v=>bodyVersion(v,COUNTRY))]);
+}
+function trimOptions(rows,links,wagon=false){
   // No quitar la única vía de acceso a un repuesto con versión genérica.
   const byId=new Map(rows.map(v=>[v.id,v])),byProduct=new Map();
   for(const link of links){
@@ -249,6 +279,7 @@ function vehicleVersions(rows,links){
   for(const applications of byProduct.values()){
     for(const v of visibleApplications(applications))names.add(v.version);
   }
+  if(wagon)return [...names];
   if(!rows.some(golBody))return unique([...names].filter(x=>x!==ALL_TRIMS));
   // Comparar por carrocería también los resultados de búsquedas abreviadas.
   const groups=new Map();
@@ -258,7 +289,8 @@ function vehicleVersions(rows,links){
       for(const version of [name,...versionAbbreviations(name)]){
         if(!names.has(version))continue;
         if(!groups.has(version))groups.set(version,{Hatch:new Set(),'Sedán':new Set()});
-        groups.get(version)[golBody(v)].add(v.year+'|'+id);
+        const body=golBody(v);
+        for(const side of body?[body]:['Hatch','Sedán'])groups.get(version)[side].add(v.year+'|'+id);
       }
     }
   }
@@ -276,8 +308,9 @@ function vehicleVersions(rows,links){
 function fitsVehicle(v,chosen){
   if(v.make!==chosen.make||displayModel(v)!==chosen.model||(chosen.year&&String(v.year)!==String(chosen.year)))return false;
   if(!chosen.version)return true;
-  const body=chosen.model===GOL_FAMILY&&chosen.version.match(/ \((Hatch|Sedán)\)$/);
-  if(body&&body[1]!==golBody(v))return false;
+  const body=chosen.model===GOL_FAMILY&&chosen.version.match(/ \((Hatch|Sedán|Country \/ Parati)\)$/);
+  if(!body&&golBody(v)===COUNTRY)return false;
+  if(body&&body[1]!==golBody(v)&&!(body[1]!==COUNTRY&&modelKey(v.model)==='golvoyage'))return false;
   const version=body?chosen.version.slice(0,body.index):chosen.version;
   const name=standardVersion(v.version);
   return name===ALL_TRIMS||version===ALL_TRIMS||name===version||versionAbbreviations(name).includes(version);
@@ -306,10 +339,11 @@ function standardVersion(name){
 function visibleApplications(rows){
   const batches=new Map(),result=[];
   for(const row of rows){
-    const key=JSON.stringify([row.make,row.model,row.year]);
+    const model=applicationModel(row);
+    const key=JSON.stringify([row.make,model,row.year]);
     if(!batches.has(key))batches.set(key,new Map());
     const version=standardVersion(row.version);
-    batches.get(key).set(version,{...row,version});
+    batches.get(key).set(version,{...row,model,version});
   }
   for(const versions of batches.values()){
     const covered=new Set();
@@ -349,33 +383,39 @@ function compatibilityGroups(rows){
   }
   for(const v of visibleApplications(rows)){
     const body=golBody(v);
-    if(!body){add(v.model,v.version,v.year);continue}
+    if(!body||body===COUNTRY){add(v.model,v.version,v.year);continue}
     const key=JSON.stringify([v.version,v.year]);
     if(!bodies.has(key))bodies.set(key,new Set());
     bodies.get(key).add(body);
   }
   for(const [key,set] of bodies){
     const [version,year]=JSON.parse(key);
-    add(GOL_FAMILY,bodyVersion(version,set.size===1?[...set][0]:''),year);
+    add('Gol / Voyage',bodyVersion(version,set.size===1?[...set][0]:''),year);
   }
   return sortedApplications(groups);
 }
-function golSearch(value){
+function modelSearch(value){
+  const normalized=value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const group=modelGroups.find(g=>g.query?.test(normalized));
+  if(group)return group;
+  const family={make:'Volkswagen',model:GOL_FAMILY};
+  if(/\b(?:country|parati)\b/.test(normalized)&&!normalized.includes(GOL_FAMILY.toLowerCase()))return {...family,body:COUNTRY};
   const tokens=searchTokens(value),has=w=>tokens.includes(w);
   const voyage=tokens.some(w=>w.length>=4&&('voyage'.startsWith(w)||distance(w,'voyage')<=1));
   if(!voyage&&!has('gol')&&!has('golsedan')&&!has('golhatch'))return null;
-  if(has('country'))return {model:'Gol Country'};
   const both=/\bgol\s*\/\s*voyage\b/i.test(value);
   const sedan=has('sedan')||has('golsedan')||(voyage&&!both);
   const hatch=has('hatch')||has('hatchback')||has('golhatch');
-  return {body:hatch?'Hatch':sedan?'Sedán':''};
+  return {...family,body:hatch?'Hatch':sedan?'Sedán':''};
 }
 function matchesApplication(q,base,v,scope){
   if(scope){
-    if(scope.model){if(v.model!==scope.model||v.make!=='Volkswagen')return false}
-    else if(!golBody(v)||(scope.body&&golBody(v)!==scope.body))return false;
-    // Una mención en la descripción de otra versión no debe dar un falso positivo.
-    const vehicle=[v.make,'VW',displayModel(v),v.year,v.version,golBody(v),golBody(v)==='Hatch'?'golhatch hatchback':golBody(v)==='Sedán'?'golsedan':''].join(' ');
+    if(scope.make!==v.make||displayModel(v)!==scope.model)return false;
+    const body=golBody(v);
+    if(scope.body&&body!==scope.body)return false;
+    // Para el Gol, solo la carrocería seleccionada aporta los años y el motor.
+    const aliases=scope.names?scope.names.join(' ')+' '+scope.names.map(modelKey).join(' ')+' '+scope.model.replace(/Space/g,'Space '):GOL_FAMILY;
+    const vehicle=[v.make,v.make==='Volkswagen'?'VW':'',aliases,v.year,v.version,body,body==='Hatch'?'golhatch hatchback':body==='Sedán'?'golsedan':''].join(' ');
     const terms=searchTokens(q),vehicleWords=searchTokens(vehicle);
     if(!terms.filter(w=>/^\d{4}$|^\d+v$|^\d$/.test(w)).every(w=>vehicleWords.includes(w)))return false;
     const motor=q.match(/\b(\d)[.,](\d)\b/);
@@ -387,9 +427,9 @@ function matchesApplication(q,base,v,scope){
 }
 async function suggestionItems(value,withinCategory){
   let query=value.trim();if(query.length<2||!searchTokens(query).length)return [];
-  let items=[],seen=new Set(),scope=golSearch(query);
+  let items=[],seen=new Set(),scope=modelSearch(query);
   const chosen=withinCategory&&selectedVehicle;
-  const data=chosen?await forModel(chosen.make,chosen.model):scope?await forModel('Volkswagen',scope.model||GOL_FAMILY):null;
+  const data=chosen?await forModel(chosen.make,chosen.model):scope?await forModel(scope.make,scope.model):null;
   function add(label,type,matchedAlias,product){let k=product?.id||label.toLocaleLowerCase('es');if(!seen.has(k)){seen.add(k);items.push({label,type,matchedAlias,product})}}
   if(!withinCategory){for(let c of categories)if(searchMatches(query,c.name))add(c.name,'Categoría')}
   for(let p of products){
@@ -399,7 +439,7 @@ async function suggestionItems(value,withinCategory){
     if(scope){
       const base=baseText(p);
       const match=related.some(v=>(!chosen||fitsVehicle(v,chosen))&&matchesApplication(query,base,v,scope));
-      if(match)add(p.name,'Repuesto',scope.model||bodyVersion(GOL_FAMILY,scope.body),p);
+      if(match)add(p.name,'Repuesto',scope.body===COUNTRY?'Gol Country / Parati':bodyVersion(scope.model,scope.body),p);
       if(items.length>=6)break;
       continue;
     }
@@ -515,12 +555,12 @@ async function textResults(q,pool,seq){
 async function searchResults(q,chosen,category,seq){
   const pool=category?products.filter(p=>inCategory(p,category)):products;
   if(!q&&!chosen)return pool;
-  const scope=golSearch(q);
+  const scope=modelSearch(q);
   if(!chosen&&!scope){
     const found=await textResults(q,pool,seq);
     return pool.filter(p=>found.has(p.id));
   }
-  const data=chosen?await forModel(chosen.make,chosen.model):await forModel('Volkswagen',scope.model||GOL_FAMILY);
+  const data=chosen?await forModel(chosen.make,chosen.model):await forModel(scope.make,scope.model);
   return pool.filter(p=>{
     const base=q?baseText(p):'';
     return data.byProduct.get(p.id)?.some(v=>
