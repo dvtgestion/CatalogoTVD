@@ -880,3 +880,12 @@ fillMakes();
 init();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastUpdate>60000)init()});
 window.addEventListener('online',()=>{if(loadFailed)init();else if(!vocabulary)startDirectory()});
+
+// En la ficha, conservar el repuesto y su código en la consulta directa.
+$('wa-float')?.addEventListener('click', event => {
+  if(detailSection.hidden) return;
+  const contact = detailSection.querySelector('.detail-whatsapp');
+  if(!contact) return;
+  event.preventDefault();
+  contact.click();
+});

@@ -299,3 +299,55 @@
     49.4%, 50.3% { opacity: 1; clip-path: polygon(0 0,100% 0,100% 38%,0 26%); }
   }
 }
+
+/* Contacto directo con TVD */
+.wa-float {
+  position:fixed; z-index:7;
+  right:calc(20px + env(safe-area-inset-right, 0px));
+  bottom:calc(22px + env(safe-area-inset-bottom, 0px));
+  display:grid; place-items:center;
+  width:60px; height:60px; border:2px solid white; border-radius:50%;
+  color:white; background:#16b85b;
+  box-shadow:0 4px 16px #0b372d38,0 1px 4px #10241a24;
+  touch-action:manipulation;
+}
+.wa-float span {
+  position:absolute; right:calc(100% + 10px); padding:7px 12px;
+  border-radius:8px; background:var(--ink); color:white;
+  font-size:14px; font-weight:700; pointer-events:none; opacity:0;
+}
+.wa-float:focus-visible { outline:3px solid var(--blue); outline-offset:3px }
+.wa-float:focus-visible span { opacity:1 }
+@media (hover:hover) {
+  .wa-float:hover { background:#109849; transform:translateY(-2px) }
+  .wa-float:hover span { opacity:1 }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .wa-float { transition:background .16s,transform .16s }
+  .wa-float span { transition:opacity .16s }
+}
+/* En pantallas estrechas flota con la cabecera para no tapar los controles. */
+@media (max-width:1000px) {
+  header { position:sticky; top:0; z-index:9 }
+  .wa-float {
+    position:relative; inset:auto; flex:none;
+    width:46px; height:46px; border-width:1.5px;
+  }
+  .wa-float svg { width:29px; height:29px }
+  .wa-float span, .top nav a[href^="https://wa.me/"] { display:none }
+  .top nav { margin-right:0 }
+  #buscador, #categorias, #catalog { scroll-margin-top:92px }
+}
+@media (max-width:600px) {
+  .wa-float { margin-left:auto; width:44px; height:44px }
+  .top #open-cart { margin-left:0; flex:none }
+  #buscador, #categorias, #catalog { scroll-margin-top:80px }
+}
+@media (min-width:1001px) {
+  body:has(#overlay:not([hidden]), #toast.show, .cart-reminder:not([hidden]), .search-suggest-list:not([hidden])) .wa-float { display:none }
+}
+body:has(.image-lightbox[open], #overlay:not([hidden])) .wa-float { visibility:hidden }
+@media (min-width:1001px) and (max-width:1400px) {
+  .wa-float { width:52px; height:52px; right:12px; bottom:16px }
+  .wa-float svg { width:30px; height:30px }
+}
