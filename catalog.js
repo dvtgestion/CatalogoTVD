@@ -881,8 +881,21 @@ init();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastUpdate>60000)init()});
 window.addEventListener('online',()=>{if(loadFailed)init();else if(!vocabulary)startDirectory()});
 
+// Una tableta puede tener pantalla táctil y un ratón o trackpad conectado.
+const waFloat = $('wa-float');
+if (waFloat) {
+  const clearHover = () => waFloat.classList.remove('wa-hover');
+  waFloat.addEventListener('pointerenter', event => {
+    waFloat.classList.toggle('wa-hover', event.pointerType === 'mouse' ||
+      (event.pointerType === 'pen' && event.buttons === 0));
+  });
+  waFloat.addEventListener('pointerleave', clearHover);
+  waFloat.addEventListener('pointercancel', clearHover);
+  window.addEventListener('blur', clearHover);
+}
+
 // En la ficha, conservar el repuesto y su código en la consulta directa.
-$('wa-float')?.addEventListener('click', event => {
+waFloat?.addEventListener('click', event => {
   if(detailSection.hidden) return;
   const contact = detailSection.querySelector('.detail-whatsapp');
   if(!contact) return;
