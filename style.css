@@ -351,3 +351,17 @@ body:has(.image-lightbox[open], #overlay:not([hidden])) .wa-float { visibility:h
   .wa-float { width:52px; height:52px; right:12px; bottom:16px }
   .wa-float svg { width:30px; height:30px }
 }
+
+/* Iconos de búsqueda y contacto */
+#quick-search-form > button, .search-button, .cta .primary, #empty a, .drawer-bottom .send {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+}
+#quick-search-form > button { gap:6px }
+.cta .primary { gap:10px; padding-block:15px }
+#quick-search-form > button svg, .search-button svg, .cta .primary svg, #empty a svg, .send svg { flex:none }
+@media (max-width:600px) {
+  #quick-search-form > button { padding-inline:12px }
+}
