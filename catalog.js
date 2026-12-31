@@ -148,7 +148,7 @@ function options(el,values,placeholder,keep=false){
   if(previous!==el.value)el.value=previous&&values.some(v=>String(v)===previous)?previous:'';
 }
 function fillMakes(keep=false){
-  const priority=['Fiat','Renault','Chevrolet','Volkswagen'];
+  const priority=['Fiat','Renault','Chevrolet','Volkswagen','Peugeot','Ford','Jeep','Audi'];
   const makes=unique(directory.map(row=>row[0]));
   options($('make'),[...priority.filter(m=>makes.includes(m)),...makes.filter(m=>!priority.includes(m))],'Selecciona marca',keep);
 }
